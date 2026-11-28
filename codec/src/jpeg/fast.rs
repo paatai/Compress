@@ -1336,12 +1336,14 @@ pub fn code_stripe<I: Io>(io: &mut I, planes: &mut [&mut [i16]], rows: &[usize],
                 let by = my * v[c] + r;
                 let row_dc = e.dc && by < e.dc_h;
                 let row_ac = e.ac && by < e.ac_h;
-                if !row_dc && !row_ac {
-                    continue;
-                }
                 let slot = by % rows[c];
+                // a row no scan codes is cleared as well, so that the decoder's planes hold zeros
+                // there as the encoder's do
                 if I::DEC && by >= rows[c] {
                     planes[c][slot * len..(slot + 1) * len].fill(0);
+                }
+                if !row_dc && !row_ac {
+                    continue;
                 }
                 let (cur, above): (&mut [i16], Option<&[i16]>) = if by == 0 {
                     (&mut planes[c][slot * len..(slot + 1) * len], None)

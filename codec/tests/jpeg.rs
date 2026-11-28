@@ -170,6 +170,19 @@ fn fast_fixtures_restore_byte_for_byte() {
     }
 }
 
+/// Scans of one component do not code the padding blocks below the image (here the last luma
+/// block row of 4:2:0 at a height of 40), so the decoder must hold zeros there as the encoder
+/// does, also where a ring of two MCU rows reuses the memory: the strong model reads the luma
+/// blocks under every chroma block.
+#[test]
+fn fast_padding_rows_outside_single_component_scans() {
+    for name in ["tiny_420_separate_dc_progressive.jpg", "tiny_420_separate_scans.jpg"] {
+        for packed in roundtrip_fast(&fixture(name), jpeg::MODE_FAST) {
+            assert!(packed.len() < fixture(name).len(), "{name}");
+        }
+    }
+}
+
 #[test]
 fn fast_jpeg_after_the_end_of_image() {
     let mut data = fixture("tiny_420.jpg");

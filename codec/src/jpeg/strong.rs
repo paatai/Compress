@@ -2829,14 +2829,17 @@ pub fn code_stripe<I: Io>(io: &mut I, planes: &mut [&mut [i16]], rows: &[usize],
                 let by = my * v[c] + r;
                 let row_dc = e.dc && by < e.dc_h;
                 let row_ac = e.ac && by < e.ac_h;
-                if !row_dc && !row_ac {
-                    continue;
-                }
                 let slot = by % rows[c];
                 let (earlier, later) = planes.split_at_mut(c);
                 let plane = &mut *later[0];
+                // a row no scan codes (padding below the image in scans of one component) is
+                // cleared as well: chroma reads the luma rows at its place, which must be zero here
+                // as they are for the encoder, not the rows that last used the slot
                 if I::DEC && by >= rows[c] {
                     plane[slot * len..(slot + 1) * len].fill(0);
+                }
+                if !row_dc && !row_ac {
+                    continue;
                 }
                 let (cur, above): (&mut [i16], Option<&[i16]>) = if by == 0 {
                     (&mut plane[slot * len..(slot + 1) * len], None)

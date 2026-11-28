@@ -33,6 +33,8 @@ def t(name):
 # the input as in.jpg; {out} is the compressed file, the decoder must write dec.jpg.
 CODECS = {
     "komla": ([KOMLA, "compress", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
+    "komla-strong": ([KOMLA, "compress", "--strong", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
+    "komla-fast": ([KOMLA, "compress", "--fast", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
     # single-threaded Lepton fails its own round-trip check on some progressive files; those are
     # retried in Lepton's default (multi-threaded) mode
     "lepton": (["sh", "-c", f"{t('lepton')} -unjailed -singlethread -allowprogressive -memory=4096M -threadmemory=2048M in.jpg {{out}} >/dev/null 2>&1"
@@ -44,7 +46,7 @@ CODECS = {
     "paq8px": ([t("paq8px"), "-8", "in.jpg", "{out}"], "out.paq8px217", ["sh", "-c", f"mkdir -p d && {t('paq8px')} -d {{out}} d/x.jpg >/dev/null && mv d/x.jpg dec.jpg"]),
     "brunsli": ([t("cbrunsli"), "in.jpg", "{out}"], "out.brn", [t("dbrunsli"), "{out}", "dec.jpg"]),
 }
-ORDER = ["brunsli", "packjpg", "jxl", "lepton", "lepton-rust", "paq8px", "komla"]
+ORDER = ["brunsli", "packjpg", "jxl", "lepton", "lepton-rust", "paq8px", "komla", "komla-strong", "komla-fast"]
 # memory-hungry codecs get fewer simultaneous jobs
 LIMITS = {"paq8px": int(os.environ.get("PAQ8PX_JOBS", "3")), "lepton": 4}
 GROUPS = ["kodak_q50", "kodak_q75", "kodak_q90_444", "kodak_q95_prog", "camera", "progressive", "gray", "screenshot"]
