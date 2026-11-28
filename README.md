@@ -12,7 +12,8 @@ That is 5.2% less output than paq8px, 6.3% less than Dropbox's Lepton and 9.7% l
 XL's lossless JPEG transcoding. paq8px remains 1.5 points ahead on baseline JPEGs, but it
 cannot model progressive JPEGs, which Komla handles as well as baseline ones.
 
-A **strong JPEG mode** (`komla compress --strong`) is built for size at a practical speed. It
+A **strong JPEG mode** (`komla compress --strong`, and Strong in the web app) is built for size
+at a practical speed. It
 was tested on 66 JPEGs (318 MB) drawn at random and frozen before its development, and run
 once after its code was frozen.
 - **Size:** it made the files **24.7% smaller**. The Rust port of Lepton managed 21.1%,
@@ -156,7 +157,8 @@ per-file numbers: `bench/results/jpeg_test.jsonl` and `jpeg_dev.jsonl`.
 **Speed.** Single-threaded, the default (maximum compression) mode compresses and
 decompresses about 0.35 MB of JPEG per second (paq8px 0.01 MB/s). Files above about 5.6
 megapixels are split into stripes coded in parallel: in the browser (headless Chrome, 8
-cores) a 12.6-megapixel photo is compressed and verified in 13 seconds, a 24-megapixel one in
+cores, when the web app still offered this mode) a 12.6-megapixel photo is compressed and
+verified in 13 seconds, a 24-megapixel one in
 12.5 seconds. The fast mode below compresses about 39 times and decompresses about 48 times as
 fast on one core (test set; the maximum mode was not timed again in the final evaluation).
 
@@ -297,8 +299,9 @@ decoded again in the browser and compared with the original by SHA-256 (the pixe
 BMP, the whole file of a JPEG) before it is offered as verified. For PNG and BMP the page also
 shows the size of the original file, ZIP -9 of the same pixels, and (one click) lossless WebP
 and JPEG XL computed in your browser with WebAssembly builds of libwebp and libjxl; for a JPEG
-it shows how much smaller the `.komla` file is. JPEGs use the fast mode unless "Maximum
-compression" is selected under the drop zone. Drop a `.komla` file to restore the original:
+it shows how much smaller the `.komla` file is. JPEGs use the Fast mode by default; Strong
+(smaller files, up to about twice the time) can be selected under the drop zone. The file
+records the mode, so restoring needs no choice. Drop a `.komla` file to restore the original:
 a JPEG comes back as the identical JPG file, a PNG or BMP as a PNG with the exact original
 pixels. "Check against original…" compares the result with the file you started from.
 
@@ -580,9 +583,9 @@ strengths (no gain).
 
 ### Strong JPEG mode
 
-`komla compress --strong` keeps the fast mode's container, parser, re-encoder, verification,
-threads, streaming, coding order and one-step-per-coefficient coding, with a larger model
-(`codec/src/jpeg/strong.rs`, learned starting point of 1.4 MB):
+`komla compress --strong` (Strong in the web app) keeps the fast mode's container, parser,
+re-encoder, verification, threads, streaming, coding order and one-step-per-coefficient coding,
+with a larger model (`codec/src/jpeg/strong.rs`, learned starting point of 1.4 MB):
 
 1. **Predicted signs and mantissas.** The fast mode stores the signs of interior coefficients
    raw. The strong mode predicts every interior coefficient from the neighbouring blocks and,

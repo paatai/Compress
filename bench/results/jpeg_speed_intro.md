@@ -92,7 +92,7 @@ Komla's two lossless JPEG modes against the leading lossless JPEG recompressors 
 - *Small and mid-size images.*
   - **Fixed cost per file:** the strong mode's larger model costs about 3 ms per process (the fast mode's about 1.5 ms), so on very small files it is relatively slower than the totals show.
   - **Parallelism:** a stripe holds about 65,000 blocks, so an image below about 2.8 megapixels (4:2:0) is coded by one thread, and mid-size images by fewer threads than cores.
-- *Scope.* Komla's slow maximum mode was not run again. The web app (not rebuilt in this round) still compresses in the fast mode only; the strong mode is in the command-line tool and the WebAssembly library.
+- *Scope.* Komla's slow maximum mode was not run again. The web app offers both JPEG modes, Fast by default and Strong on request; the timings here are of the command-line tool, not of the browser.
 - *Robustness.* The other tools are mature and have processed very large numbers of files; Komla's strong mode is new. Its safety net is the fast mode's: every file is fully re-encoded and compared during compression, and anything it cannot reproduce exactly is stored as it is (counted under "stored" below). A round trip therefore never fails, but such a file is not made smaller.
 - *Settings.* JPEG XL runs at its default effort (7) with `--lossless_jpeg=1`; higher efforts make it smaller and slower. Lepton (Dropbox) in single-threaded mode fails its own round-trip check on many progressive files (counted at the original size); its multi-threaded mode restores them. brunsli, packJPG and paq8px have no threads.
 - *Memory.* Peak memory is dominated by the largest images of a set, so it differs between sets with different maximum sizes.
