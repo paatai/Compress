@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cpu, Lock, ShieldCheck, Terminal } from 'lucide-react'
+import { Cpu, Download, Lock, ShieldCheck, Terminal } from 'lucide-react'
 import { Benchmark } from '@/components/benchmark'
 import { DropZone } from '@/components/drop-zone'
 import { HowItWorks } from '@/components/how-it-works'
@@ -8,6 +8,8 @@ import { komlaSaved } from '@/lib/jpeg-results'
 import { JobCard } from '@/components/job-card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useJobs } from '@/hooks/use-jobs'
+
+const DOWNLOAD = 'https://github.com/paatai/Compress/releases/latest'
 
 function Logo() {
   return (
@@ -54,6 +56,9 @@ export default function App() {
             <a className="hidden shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:inline sm:px-2" href="#cli">
               Command line
             </a>
+            <a className="hidden shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:inline sm:px-2" href={DOWNLOAD}>
+              Download
+            </a>
             <a className="shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:px-2" href="https://github.com/paatai/Compress">
               Source
             </a>
@@ -81,6 +86,9 @@ export default function App() {
               <span className="flex items-center gap-1.5">
                 <Cpu className="size-4" /> WebAssembly, multi-core for large photos
               </span>
+              <a className="flex items-center gap-1.5 underline-offset-2 hover:text-foreground hover:underline" href={DOWNLOAD}>
+                <Download className="size-4" /> Download the command-line tool (macOS, Linux, Windows)
+              </a>
             </div>
           </div>
           <DropZone onFiles={add} />
@@ -121,7 +129,11 @@ export default function App() {
         <section id="cli" className="scroll-mt-20 space-y-4">
           <h2 className="text-2xl font-semibold tracking-tight">Command line</h2>
           <p className="max-w-3xl text-muted-foreground">
-            The same codec is available as a command-line tool for macOS and Linux (Rust). Files are interchangeable with this page.
+            The same codec is available as a command-line tool for macOS, Linux and Windows (Rust):{' '}
+            <a className="font-medium text-foreground underline underline-offset-2" href={DOWNLOAD}>
+              download the latest release
+            </a>{' '}
+            or build it from source as below. Files are interchangeable with this page.
           </p>
           <pre className="overflow-x-auto rounded-xl border bg-muted/40 p-4 text-sm leading-relaxed">
             <code>

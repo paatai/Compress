@@ -46,7 +46,8 @@ It comes as
   images never leave your computer): **https://paatai.github.io/Compress/**. For a JPEG it
   offers Komla fast (the default) and Komla strong. The file records the model, so restoring
   it does not ask which one was used.
-- a **command-line tool** (Rust) for macOS and Linux. Files are interchangeable.
+- a **command-line tool** (Rust) for macOS, Linux and Windows: **[Download](https://github.com/paatai/Compress/releases/latest)**
+  the latest release (or build it from source, [below](#command-line)). Files are interchangeable.
 
 ## Results: lossless images (PNG, BMP)
 
@@ -375,6 +376,13 @@ npm run build    # static site in web/dist (relative paths, works from any sub-p
 ```
 
 ### Command line
+
+**[Download](https://github.com/paatai/Compress/releases/latest)** the archive for your system
+from the latest release: macOS (Apple Silicon `aarch64-apple-darwin`, Intel
+`x86_64-apple-darwin`), Linux (`x86_64-unknown-linux-gnu`, glibc 2.34 or newer) or Windows
+(`x86_64-pc-windows-msvc`). Each archive holds `komla` (`komla.exe` on Windows), this README and
+the licence; `SHA256SUMS.txt` lists the archives' checksums. The macOS binaries are not signed:
+if macOS blocks `komla`, run `xattr -d com.apple.quarantine komla` once. Or build it from source:
 
 ```bash
 cargo install --path cli          # or: cargo build --release  (binary in target/release/komla)
