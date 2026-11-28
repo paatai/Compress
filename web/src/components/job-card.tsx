@@ -46,8 +46,19 @@ export function JobCard({
   const komlaBytes = job.kind === 'compress' ? job.komla?.length : job.inputBytes
   const srcLabel = job.kind === 'compress' ? (/\.bmp$/i.test(job.name) ? 'Original BMP file' : 'Original PNG file') : 'PNG (written here)'
   const what = isJpeg ? 'the original JPEG file' : 'every pixel'
+  // PNG and BMP have a single model; a JPEG names the one that wrote (or will restore) the file
   const jpegModel =
-    jinfo?.mode === JPEG_MODE_STRONG ? 'Strong' : jinfo?.mode === JPEG_MODE_FAST ? 'Fast' : jinfo?.mode === JPEG_MODE_RECOMPRESSED ? 'Maximum' : ''
+    jinfo?.mode === JPEG_MODE_STRONG
+      ? 'Komla strong'
+      : jinfo?.mode === JPEG_MODE_FAST
+        ? 'Komla fast'
+        : jinfo?.mode === JPEG_MODE_RECOMPRESSED
+          ? 'Komla maximum'
+          : !jinfo && job.requested
+            ? job.requested === 'strong'
+              ? 'Komla strong'
+              : 'Komla fast'
+            : ''
 
   const rows: SizeRow[] = []
   if (isJpeg) {
@@ -66,8 +77,8 @@ export function JobCard({
       job.seconds !== undefined
         ? `compressed in ${formatSeconds(job.seconds)}${job.verifySeconds !== undefined ? `, checked in ${formatSeconds(job.verifySeconds)}` : ''}`
         : ''
-    const detail = isJpeg && jpegModel ? [jpegModel + ' mode', timing].filter(Boolean).join(' · ') : '.komla file'
-    rows.push({ label: 'Komla', detail, measure: job.komla || job.kind === 'decompress' ? { state: 'done', bytes: komlaBytes } : { state: 'running' }, highlight: true })
+    const detail = isJpeg ? timing || '.komla file' : '.komla file'
+    rows.push({ label: (isJpeg && jpegModel) || 'Komla', detail, measure: job.komla || job.kind === 'decompress' ? { state: 'done', bytes: komlaBytes } : { state: 'running' }, highlight: true })
   }
 
   const canCompare = !isJpeg && job.kind === 'compress' && (job.status === 'done' || job.status === 'verifying') && !!job.samples && job.webp.state === 'idle'
@@ -104,7 +115,7 @@ export function JobCard({
                     {jinfo.width} × {jinfo.height} px
                   </div>
                   <div>{describeJpeg(jinfo)}</div>
-                  <div>Mode: {jpegModel || 'lossless JPEG'}</div>
+                  <div>Model: {jpegModel || 'lossless JPEG'}</div>
                   {jinfo.stripes > 1 && <div>{jinfo.stripes} stripes</div>}
                 </>
               ) : (

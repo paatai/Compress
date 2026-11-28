@@ -2,7 +2,9 @@
 
 Lossless JPEG recompression: every compressed file was decompressed again and compared with the original JPEG file byte for byte (SHA-256). Numbers are how much smaller the output is than the original JPEG files; a codec that rejects a file or does not restore it exactly is counted at the original size and listed under failed files.
 
-## Test set (held out: run once with the final codec)
+Komla has three JPEG modes. *Komla fast* (`--fast`) and *Komla strong* (`--strong`) are the two models of the web app and of the held-out evaluation in [JPEG_SPEED_REPORT.md](JPEG_SPEED_REPORT.md), where their sizes, speeds and memory are measured against every tool. *Komla maximum* is the command line's default when no mode is given: a third, much slower context-mixing model, run on these two sets only.
+
+## Test set (held out from all tuning)
 
 | Codec | Kodak q50<br>12 files, 0.5 MB | Kodak q75<br>12 files, 0.8 MB | Kodak q90 4:4:4<br>12 files, 1.6 MB | Kodak q95 progressive<br>12 files, 1.9 MB | Camera photos<br>12 files, 52.2 MB | Progressive<br>8 files, 24.7 MB | Grayscale<br>6 files, 5.2 MB | Screenshots<br>6 files, 2.3 MB | **Total** | Output bytes | Failed files |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -11,8 +13,10 @@ Lossless JPEG recompression: every compressed file was decompressed again and co
 | Lepton (Dropbox) | 22.14% | 17.88% | 17.62% | 11.24% | 20.78% | 15.14% | 21.34% | 21.57% | 19.00% | 72,300,744 | 0 |
 | Lepton (Rust port) | 22.07% | 17.88% | 18.15% | 11.49% | 21.30% | 15.74% | 21.96% | 20.26% | 19.49% | 71,868,099 | 1 |
 | packJPG | 23.32% | 18.48% | 18.53% | 12.02% | 21.05% | 15.57% | 21.07% | 22.46% | 19.33% | 72,007,169 | 0 |
-| paq8px | **27.93%** | **23.21%** | **24.41%** | 0.94% | **27.43%** | 2.72% | **27.94%** | 26.62% | 19.97% | 71,435,214 | 0 |
-| **Komla** | 26.97% | 22.31% | 22.98% | **15.45%** | 25.77% | **20.52%** | 26.33% | **27.73%** | **24.11%** | 67,740,252 | 0 |
+| paq8px | **27.93%** | 23.21% | **24.41%** | 0.94% | **27.43%** | 2.72% | **27.94%** | 26.62% | 19.97% | 71,435,214 | 0 |
+| **Komla maximum** | 26.97% | 22.31% | 22.98% | 15.45% | 25.77% | **20.52%** | 26.33% | **27.73%** | **24.11%** | 67,740,252 | 0 |
+| **Komla strong** | 27.67% | **23.34%** | 23.73% | **16.20%** | 24.85% | 18.93% | 25.88% | 25.99% | 23.11% | 68,635,486 | 0 |
+| **Komla fast** | 24.22% | 20.14% | 20.29% | 13.61% | 22.04% | 15.85% | 23.19% | 22.50% | 20.20% | 71,233,635 | 0 |
 
 Original JPEG files: 89,262,753 bytes. Higher is better; the best result in each column is bold; — means the tool was not run on every file of that group.
 
@@ -26,7 +30,9 @@ Speed (one file per core, several files in parallel on an 8-core machine; MB of 
 | Lepton (Rust port) | 10.35 | 10.45 |
 | packJPG | 3.77 | 3.52 |
 | paq8px | 0.01 | 0.01 |
-| Komla | 0.37 | 0.37 |
+| Komla maximum | 0.37 | 0.37 |
+| Komla strong | 7.76 | 8.90 |
+| Komla fast | 12.61 | 16.46 |
 
 ## Development set (used for tuning)
 
@@ -38,7 +44,9 @@ Speed (one file per core, several files in parallel on an 8-core machine; MB of 
 | Lepton (Rust port) | 22.37% | 18.71% | 18.63% | 11.96% | 20.75% | 12.30% | 19.96% | 25.12% | 18.63% | 79,234,781 | 4 |
 | packJPG | 23.59% | 19.27% | 18.96% | 12.44% | 20.44% | 15.95% | 19.78% | 24.85% | 19.31% | 78,579,003 | 1 |
 | paq8px | **28.45%** | **24.20%** | **24.91%** | 1.00% | — | — | — | — | — | — | 0 |
-| **Komla** | 27.33% | 23.19% | 23.48% | **15.98%** | **25.26%** | **25.10%** | **23.57%** | **30.01%** | **25.03%** | 73,003,227 | 0 |
+| **Komla maximum** | 27.33% | 23.19% | 23.48% | 15.98% | **25.26%** | **25.10%** | **23.57%** | **30.01%** | **25.03%** | 73,003,227 | 0 |
+| **Komla strong** | 28.04% | 24.15% | 24.18% | **16.72%** | 24.51% | 23.80% | 23.05% | 29.36% | 24.25% | 73,762,175 | 0 |
+| **Komla fast** | 24.55% | 20.99% | 20.88% | 14.24% | 21.61% | 20.12% | 20.58% | 25.34% | 21.16% | 76,775,802 | 0 |
 
 Original JPEG files: 97,380,012 bytes. Higher is better; the best result in each column is bold; — means the tool was not run on every file of that group.
 
@@ -52,7 +60,9 @@ Speed (one file per core, several files in parallel on an 8-core machine; MB of 
 | Lepton (Rust port) | 11.73 | 10.64 |
 | packJPG | 3.37 | 3.09 |
 | paq8px | 0.01 | 0.01 |
-| Komla | 0.33 | 0.32 |
+| Komla maximum | 0.37 | 0.36 |
+| Komla strong | 7.74 | 8.70 |
+| Komla fast | 12.41 | 16.18 |
 
 ## Exact tools and flags
 
@@ -64,4 +74,6 @@ Speed (one file per core, several files in parallel on an 8-core machine; MB of 
 | Lepton (Rust port) | microsoft/lepton_jpeg_rust 0.5.9: lepton_jpeg_util --threads 1 |
 | packJPG | packJPG 2.5n |
 | paq8px | paq8px v217: paq8px -8 |
-| Komla | this repository |
+| Komla maximum | this repository: komla compress (the command line's default JPEG mode) |
+| Komla strong | this repository: komla compress --strong |
+| Komla fast | this repository: komla compress --fast |

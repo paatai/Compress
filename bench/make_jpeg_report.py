@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Builds the JPEG benchmark tables (bench/results/JPEG_REPORT.md) and the web app's JPEG
-benchmark data (web/src/data/jpeg-benchmark.json) from bench/results/jpeg_{test,dev}.jsonl.
+"""Builds the JPEG benchmark tables of the earlier test and development sets
+(bench/results/JPEG_REPORT.md) from bench/results/jpeg_{test,dev}.jsonl: all three Komla JPEG
+modes (maximum, the command line's default; strong; fast) against the other tools. The web app's
+JPEG tables come from the held-out set (make_jpeg_speed_report.py --site heldout2).
 
 Sizes are "% smaller than the original JPEG files". A codec that rejects a file or does not
 restore it exactly is counted at the original file size and listed as a failure."""
@@ -17,8 +19,11 @@ CODECS = [
     ("lepton-rust", "Lepton (Rust port)", "microsoft/lepton_jpeg_rust 0.5.9: lepton_jpeg_util --threads 1"),
     ("packjpg", "packJPG", "packJPG 2.5n"),
     ("paq8px", "paq8px", "paq8px v217: paq8px -8"),
-    ("komla", "Komla", "this repository"),
+    ("komla", "Komla maximum", "this repository: komla compress (the command line's default JPEG mode)"),
+    ("komla-strong", "Komla strong", "this repository: komla compress --strong"),
+    ("komla-fast", "Komla fast", "this repository: komla compress --fast"),
 ]
+KOMLA = {"komla", "komla-strong", "komla-fast"}
 GROUPS = {
     "kodak_q50": "Kodak q50",
     "kodak_q75": "Kodak q75",
@@ -83,7 +88,7 @@ def md(rows):
                 continue
             s = f"{v[g]:.2f}%"
             cells.append(f"**{s}**" if v[g] == best[g] else s)
-        name = f"**{label}**" if cid == "komla" else label
+        name = f"**{label}**" if cid in KOMLA else label
         out.append(f"| {name} | " + " | ".join(cells) + f" | {v['bytes']:,} | {v['fails']} |" if v["bytes"] is not None else f"| {name} | " + " | ".join(cells) + f" | — | {v['fails']} |")
     total_in = table["komla"]["input"] if "komla" in table else next(iter(table.values()))["input"]
     out.append("")
@@ -103,8 +108,13 @@ def main():
         "with the original JPEG file byte for byte (SHA-256). Numbers are how much smaller the "
         "output is than the original JPEG files; a codec that rejects a file or does not restore "
         "it exactly is counted at the original size and listed under failed files.\n",
+        "Komla has three JPEG modes. *Komla fast* (`--fast`) and *Komla strong* (`--strong`) are "
+        "the two models of the web app and of the held-out evaluation in "
+        "[JPEG_SPEED_REPORT.md](JPEG_SPEED_REPORT.md), where their sizes, speeds and memory are "
+        "measured against every tool. *Komla maximum* is the command line's default when no mode "
+        "is given: a third, much slower context-mixing model, run on these two sets only.\n",
     ]
-    for rows, title in [(test, "Test set (held out: run once with the final codec)"), (dev, "Development set (used for tuning)")]:
+    for rows, title in [(test, "Test set (held out from all tuning)"), (dev, "Development set (used for tuning)")]:
         if not rows:
             continue
         t, sp, *_ = md(rows)
@@ -113,18 +123,6 @@ def main():
     parts.append("## Exact tools and flags\n\n| Codec | Version and command |\n|---|---|\n" + "\n".join(f"| {l} | {c} |" for _, l, c in CODECS) + "\n")
     with open(os.path.join(HERE, "results", "JPEG_REPORT.md"), "w") as f:
         f.write("\n".join(parts))
-    if test:
-        groups, table, info = summarize(test)
-        data = {
-            "groups": [{"id": g, "label": GROUPS[g], "files": info[g][0], "megabytes": round(info[g][1] / 1e6, 1)} for g in groups],
-            "codecs": [
-                {"id": cid, "label": label, "saved": {g: round(table[cid][g], 2) for g in groups + ["total"] if table[cid][g] is not None}, "fails": table[cid]["fails"], **({"komla": True} if cid == "komla" else {})}
-                for cid, label, _ in CODECS
-                if cid in table
-            ],
-        }
-        with open(os.path.join(ROOT, "web", "src", "data", "jpeg-benchmark.json"), "w") as f:
-            json.dump(data, f, indent=1)
     print(open(os.path.join(HERE, "results", "JPEG_REPORT.md")).read())
 
 

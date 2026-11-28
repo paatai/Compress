@@ -1,84 +1,103 @@
 {
+ "set": "heldout2",
+ "files": 66,
+ "bytes": 317526260,
  "groups": [
-  {
-   "id": "kodak_q50",
-   "label": "Kodak q50",
-   "files": 12,
-   "megabytes": 0.5
-  },
-  {
-   "id": "kodak_q75",
-   "label": "Kodak q75",
-   "files": 12,
-   "megabytes": 0.8
-  },
-  {
-   "id": "kodak_q90_444",
-   "label": "Kodak q90 4:4:4",
-   "files": 12,
-   "megabytes": 1.6
-  },
-  {
-   "id": "kodak_q95_prog",
-   "label": "Kodak q95 progressive",
-   "files": 12,
-   "megabytes": 1.9
-  },
   {
    "id": "camera",
    "label": "Camera photos",
-   "files": 12,
-   "megabytes": 52.2
-  },
-  {
-   "id": "progressive",
-   "label": "Progressive",
-   "files": 8,
-   "megabytes": 24.7
+   "files": 16,
+   "megabytes": 115.5
   },
   {
    "id": "gray",
    "label": "Grayscale",
    "files": 6,
-   "megabytes": 5.2
+   "megabytes": 9.6
+  },
+  {
+   "id": "photo",
+   "label": "Edited photos",
+   "files": 14,
+   "megabytes": 112.8
+  },
+  {
+   "id": "progressive",
+   "label": "Progressive",
+   "files": 10,
+   "megabytes": 61.7
+  },
+  {
+   "id": "scan",
+   "label": "Scans, paintings, maps",
+   "files": 8,
+   "megabytes": 16.4
   },
   {
    "id": "screenshot",
    "label": "Screenshots",
    "files": 6,
-   "megabytes": 2.3
+   "megabytes": 0.8
+  },
+  {
+   "id": "web",
+   "label": "Small web images",
+   "files": 6,
+   "megabytes": 0.8
   }
  ],
+ "frames": {
+  "sequential": 49,
+  "progressive": 17
+ },
  "codecs": [
+  {
+   "id": "komla-strong",
+   "label": "Komla strong",
+   "saved": {
+    "camera": 24.28,
+    "gray": 29.07,
+    "photo": 26.29,
+    "progressive": 22.0,
+    "scan": 24.22,
+    "screenshot": 40.1,
+    "web": 32.78,
+    "sequential": 25.4,
+    "total": 24.73
+   },
+   "fails": 0,
+   "komla": true
+  },
+  {
+   "id": "komla-fast",
+   "label": "Komla fast",
+   "saved": {
+    "camera": 21.12,
+    "gray": 25.87,
+    "photo": 23.22,
+    "progressive": 18.02,
+    "scan": 21.28,
+    "screenshot": 33.08,
+    "web": 28.75,
+    "sequential": 22.29,
+    "total": 21.44
+   },
+   "fails": 0,
+   "komla": true
+  },
   {
    "id": "jxl",
    "label": "JPEG XL",
    "saved": {
-    "kodak_q50": 16.6,
-    "kodak_q75": 13.46,
-    "kodak_q90_444": 14.57,
-    "kodak_q95_prog": 8.86,
-    "camera": 17.82,
-    "progressive": 12.35,
-    "gray": 16.16,
-    "screenshot": 21.02,
-    "total": 16.0
-   },
-   "fails": 0
-  },
-  {
-   "id": "brunsli",
-   "label": "brunsli",
-   "saved": {
-    "kodak_q50": 20.64,
-    "kodak_q75": 16.35,
-    "kodak_q90_444": 16.89,
-    "kodak_q95_prog": 11.06,
-    "camera": 20.54,
-    "progressive": 14.65,
-    "gray": 20.7,
-    "screenshot": 22.34,
-    "total": 18.67
+    "camera": 18.02,
+    "gray": 16.68,
+    "photo": 20.83,
+    "progressive": 14.2,
+    "scan": 17.95,
+    "screenshot": 26.39,
+    "web": 22.06,
+    "sequential": 19.26,
+    "total": 18.26
    },
    "fails": 0
   },
@@ -86,31 +105,47 @@
    "id": "lepton",
    "label": "Lepton (Dropbox)",
    "saved": {
-    "kodak_q50": 22.14,
-    "kodak_q75": 17.88,
-    "kodak_q90_444": 17.62,
-    "kodak_q95_prog": 11.24,
-    "camera": 20.78,
-    "progressive": 15.14,
-    "gray": 21.34,
-    "screenshot": 21.57,
-    "total": 19.0
+    "camera": 20.56,
+    "gray": 24.23,
+    "photo": 22.44,
+    "progressive": 0.07,
+    "scan": 20.22,
+    "screenshot": 18.64,
+    "web": 25.9,
+    "sequential": 21.58,
+    "total": 17.34
    },
-   "fails": 0
+   "fails": 14
   },
   {
    "id": "lepton-rust",
    "label": "Lepton (Rust port)",
    "saved": {
-    "kodak_q50": 22.07,
-    "kodak_q75": 17.88,
-    "kodak_q90_444": 18.15,
-    "kodak_q95_prog": 11.49,
-    "camera": 21.3,
-    "progressive": 15.74,
-    "gray": 21.96,
-    "screenshot": 20.26,
-    "total": 19.49
+    "camera": 20.89,
+    "gray": 24.94,
+    "photo": 22.78,
+    "progressive": 17.49,
+    "scan": 20.88,
+    "screenshot": 24.61,
+    "web": 24.53,
+    "sequential": 21.92,
+    "total": 21.05
+   },
+   "fails": 2
+  },
+  {
+   "id": "brunsli",
+   "label": "brunsli",
+   "saved": {
+    "camera": 20.11,
+    "gray": 22.73,
+    "photo": 22.37,
+    "progressive": 16.32,
+    "scan": 20.01,
+    "screenshot": 27.86,
+    "web": 24.96,
+    "sequential": 21.26,
+    "total": 20.29
    },
    "fails": 1
   },
@@ -118,50 +153,34 @@
    "id": "packjpg",
    "label": "packJPG",
    "saved": {
-    "kodak_q50": 23.32,
-    "kodak_q75": 18.48,
-    "kodak_q90_444": 18.53,
-    "kodak_q95_prog": 12.02,
-    "camera": 21.05,
-    "progressive": 15.57,
-    "gray": 21.07,
-    "screenshot": 22.46,
-    "total": 19.33
+    "camera": 20.74,
+    "gray": 23.71,
+    "photo": 22.83,
+    "progressive": 17.31,
+    "scan": 20.62,
+    "screenshot": 24.46,
+    "web": 26.43,
+    "sequential": 21.81,
+    "total": 20.92
    },
-   "fails": 0
+   "fails": 1
   },
   {
    "id": "paq8px",
    "label": "paq8px",
    "saved": {
-    "kodak_q50": 27.93,
-    "kodak_q75": 23.21,
-    "kodak_q90_444": 24.41,
-    "kodak_q95_prog": 0.94,
-    "camera": 27.43,
-    "progressive": 2.72,
-    "gray": 27.94,
-    "screenshot": 26.62,
-    "total": 19.97
-   },
-   "fails": 0
-  },
-  {
-   "id": "komla",
-   "label": "Komla",
-   "saved": {
-    "kodak_q50": 26.97,
-    "kodak_q75": 22.31,
-    "kodak_q90_444": 22.98,
-    "kodak_q95_prog": 15.45,
-    "camera": 25.77,
-    "progressive": 20.52,
-    "gray": 26.33,
-    "screenshot": 27.73,
-    "total": 24.11
+    "camera": 26.86,
+    "gray": 31.28,
+    "photo": 28.54,
+    "progressive": 3.51,
+    "scan": 25.6,
+    "screenshot": 30.04,
+    "web": 32.53,
+    "sequential": 27.79,
+    "total": 23.0
    },
    "fails": 0,
-   "komla": true
+   "separate": true
   }
  ]
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Turns the results of run_jpeg_speed.py (and run_paq8px.py) into
-bench/results/JPEG_SPEED_REPORT.md and the website's web/src/data/jpeg-speed.json.
+bench/results/JPEG_SPEED_REPORT.md and, with --site, the website's JPEG tables
+(web/src/data/jpeg-benchmark.json and jpeg-speed.json).
 
 usage: make_jpeg_speed_report.py [--sets heldout2,heldout,dev] [--site heldout2]
 """
@@ -317,21 +318,59 @@ def main():
         f.write("\n".join(out))
     print("\n".join(out))
     if args.site in tables:
-        table, n, total = tables[args.site]
-        data = {
-            "set": args.site,
-            "files": n,
-            "bytes": total,
-            "rows": [
-                {"id": cid, "label": label, "threads": th, **{k: (round(v[k], 2) if isinstance(v[k], float) else v[k]) for k in ("saved", "enc", "dec", "enc_mib", "dec_mib", "fails")}}
-                for cid, label in CODECS
-                for th in ("1t", "mt")
-                if (v := table.get((cid, th)))
-            ],
-        }
-        with open(os.path.join(ROOT, "web", "src", "data", "jpeg-speed.json"), "w") as f:
-            json.dump(data, f, indent=1)
-            f.write("\n")
+        write_site(args.site, load(args.site), *tables[args.site])
+
+
+def write_site(name, rows, table, n, total):
+    """The web app's JPEG tables for set `name`: sizes by group and by frame type (one thread)
+    in web/src/data/jpeg-benchmark.json, size, speed and memory (one thread and all cores) in
+    web/src/data/jpeg-speed.json. Both Komla modes and every other tool; not the PR #2
+    reference."""
+    ids = [c for c, _ in CODECS if c != "komla-pr2" and (c, "1t") in table]
+    images = sorted({r["image"] for r in rows})
+    prog = {im: progressive(im) for im in images}
+    groups = []
+    for r in rows:
+        if r["group"] not in groups:
+            groups.append(r["group"])
+
+    def saved(sel):
+        i = sum(r["input"] for r in sel)
+        o = sum(r["bytes"] if r["ok"] else r["input"] for r in sel)
+        return round(100 * (1 - o / i), 2)
+
+    flags = lambda c: {**({"komla": True} if c in KOMLA else {}), **({"separate": True} if c == "paq8px" else {})}
+    sizes = []
+    for c in ids:
+        rs = [r for r in rows if r["codec"] == c and r["threads"] == "1t"]
+        s = {g: saved([r for r in rs if r["group"] == g]) for g in groups}
+        s.update(sequential=saved([r for r in rs if not prog[r["image"]]]), progressive=saved([r for r in rs if prog[r["image"]]]), total=saved(rs))
+        sizes.append({"id": c, "label": LABEL[c], "saved": s, "fails": sum(1 for r in rs if not r["ok"]), **flags(c)})
+    data = {
+        "set": name,
+        "files": n,
+        "bytes": total,
+        "groups": [{"id": g, "label": GROUP_LABEL.get(g, g), "files": sum(1 for im in images if f"/{g}/" in im), "megabytes": round(sum({r["image"]: r["input"] for r in rows if r["group"] == g}.values()) / 1e6, 1)} for g in groups],
+        "frames": {"sequential": sum(1 for im in images if not prog[im]), "progressive": sum(1 for im in images if prog[im])},
+        "codecs": sizes,
+    }
+    with open(os.path.join(ROOT, "web", "src", "data", "jpeg-benchmark.json"), "w") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+    data = {
+        "set": name,
+        "files": n,
+        "bytes": total,
+        "rows": [
+            {"id": c, "label": LABEL[c], "threads": th, "saved": round(v["saved"], 2), "enc": round(v["enc"], 4), "dec": round(v["dec"], 4), "enc_mib": round(v["enc_mib"], 1), "dec_mib": round(v["dec_mib"], 1), "fails": v["fails"], **flags(c)}
+            for c in ids
+            for th in ("1t", "mt")
+            if (v := table.get((c, th)))
+        ],
+    }
+    with open(os.path.join(ROOT, "web", "src", "data", "jpeg-speed.json"), "w") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
 
 
 if __name__ == "__main__":

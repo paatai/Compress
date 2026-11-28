@@ -86,7 +86,7 @@ def md_table(name, rows):
 
 def main():
     test, dev = load("test"), load("dev")
-    parts = ["# Benchmark results\n", "Bits per pixel (file size in bits divided by the number of pixels; lower is better). Every image-format output was decoded again and compared with the original by a SHA-256 of the pixels; archives were extracted and compared byte for byte. All results are lossless.\n"]
+    parts = ["# Benchmark results\n", "Bits per pixel (file size in bits divided by the number of pixels; lower is better). Every image-format output was decoded again and compared with the original by a SHA-256 of the pixels; archives were extracted and compared byte for byte. All results are lossless. PNG and BMP have a single Komla model: the choice between Komla fast and Komla strong applies to JPEG only (see JPEG_SPEED_REPORT.md), so these tables have one Komla row.\n"]
     for name, rows, title in [("test", test, "Test set (held out: never used for tuning, run once with the final codec)"), ("dev", dev, "Development set (used for tuning)")]:
         if not rows:
             continue

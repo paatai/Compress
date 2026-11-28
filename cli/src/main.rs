@@ -20,12 +20,14 @@ the embedded CRC-32 of the pixels and fails loudly on any mismatch.
 
 JPEG files are recompressed losslessly: decompress gives back the original file
 byte for byte (checked with a CRC-32 of the whole file). JPEGs that cannot be
-reproduced exactly from their coefficients are stored as they are. --fast uses
-the fast JPEG mode: about 35 times faster to compress and 45 times faster to
-restore than the default mode (which saves the most) on one core, and it uses
-all cores (KOMLA_THREADS=n limits the threads). --strong uses the strong JPEG
-mode: under twice the time of the fast mode on one core, with clearly smaller
-output.";
+reproduced exactly from their coefficients are stored as they are. JPEG modes:
+  --fast    Komla fast, the web app's default model; uses all cores
+  --strong  Komla strong, the web app's other model: smaller files in up to
+            about twice the time of Komla fast; uses all cores
+  (none)    Komla maximum: an older model, about twenty times slower than
+            Komla strong, with slightly smaller files
+KOMLA_THREADS=n limits the threads. decompress reads the mode from the file.
+PNG and BMP have a single model; --fast and --strong do not apply to them.";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -101,7 +103,8 @@ fn read(p: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
-/// The JPEG mode of `compress` and `bench`: the default (maximum), --fast or --strong.
+/// The JPEG mode of `compress` and `bench`: Komla maximum (the default), --fast (Komla fast) or
+/// --strong (Komla strong).
 #[derive(Clone, Copy, PartialEq)]
 enum JpegLevel {
     Max,
@@ -128,17 +131,20 @@ impl JpegLevel {
 }
 
 fn jpeg_mode(info: &jpeg::JpegInfo) -> String {
-    match info.mode {
-        jpeg::MODE_JPEG | jpeg::MODE_FAST | jpeg::MODE_STRONG => format!(
-            "{} x {} {} {}JPEG, {} stripe(s)",
-            info.width,
-            info.height,
-            info.sampling,
-            if info.progressive { "progressive " } else { "" },
-            info.stripes
-        ),
-        _ => format!("stored ({})", if info.note.is_empty() { "not recompressed" } else { &info.note }),
-    }
+    let model = match info.mode {
+        jpeg::MODE_FAST => "Komla fast",
+        jpeg::MODE_STRONG => "Komla strong",
+        jpeg::MODE_JPEG => "Komla maximum",
+        _ => return format!("stored ({})", if info.note.is_empty() { "not recompressed" } else { &info.note }),
+    };
+    format!(
+        "{model}, {} x {} {} {}JPEG, {} stripe(s)",
+        info.width,
+        info.height,
+        info.sampling,
+        if info.progressive { "progressive " } else { "" },
+        info.stripes
+    )
 }
 
 fn compress_jpeg(input: &Path, output: Option<PathBuf>, bytes: &[u8], level: JpegLevel) -> Result<(), String> {
@@ -295,14 +301,9 @@ fn cmd_info(args: &[String]) -> Result<(), String> {
     if jpeg::is_container(&bytes) {
         let (info, len, crc) = jpeg::summary(&bytes)?;
         println!(
-            "{}: Komla JPEG v{}{}, {}, original {} bytes, crc32 {:08x}, {} bytes ({:.2}% smaller)",
+            "{}: Komla JPEG file (format {}), {}, original {} bytes, crc32 {:08x}, {} bytes ({:.2}% smaller)",
             input.display(),
             jpeg::VERSION,
-            match info.mode {
-                jpeg::MODE_FAST | jpeg::MODE_BYTES => " (fast mode)",
-                jpeg::MODE_STRONG => " (strong mode)",
-                _ => "",
-            },
             jpeg_mode(&info),
             len,
             crc,

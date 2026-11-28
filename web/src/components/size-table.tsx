@@ -12,6 +12,7 @@ export interface SizeRow {
 
 export function SizeTable({ rows, pixels, komlaBytes }: { rows: SizeRow[]; pixels: number; komlaBytes?: number }) {
   const done = rows.flatMap((r) => (r.measure.state === 'done' ? [r.measure.bytes] : []))
+  const komlaLabel = rows.find((r) => r.highlight)?.label ?? 'Komla'
   const max = Math.max(1, ...done)
   return (
     <div className="space-y-2.5">
@@ -28,7 +29,7 @@ export function SizeTable({ rows, pixels, komlaBytes }: { rows: SizeRow[]; pixel
               )}
               {saving !== undefined && (
                 <div className={cn('text-xs font-medium', saving > 0 ? 'text-emerald-600' : 'text-amber-600')}>
-                  Komla is {(Math.abs(saving) * 100).toFixed(1)}% {saving > 0 ? 'smaller' : 'larger'}
+                  {komlaLabel} is {(Math.abs(saving) * 100).toFixed(1)}% {saving > 0 ? 'smaller' : 'larger'}
                 </div>
               )}
             </div>

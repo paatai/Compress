@@ -7,48 +7,51 @@ WebP and 34.8% smaller than optimized PNG** on the held-out test set below (phot
 screenshots and graphics).
 
 It also recompresses **JPEG files losslessly**: the `.komla` file decompresses to the original
-JPEG, byte for byte, and is **24.1% smaller than the JPEGs** on the held-out JPEG test set below.
-That is 5.2% less output than paq8px, 6.3% less than Dropbox's Lepton and 9.7% less than JPEG
-XL's lossless JPEG transcoding. paq8px remains 1.5 points ahead on baseline JPEGs, but it
-cannot model progressive JPEGs, which Komla handles as well as baseline ones.
+JPEG, byte for byte. JPEGs have two models, **Komla fast** and **Komla strong**, in the web app
+and in the command line (`--fast`, `--strong`). Both were tested on 66 JPEGs (318 MB) drawn at
+random and frozen before their development, and run once after their code was frozen.
 
-A **strong JPEG mode** (`komla compress --strong`, and Strong in the web app) is built for size
-at a practical speed. It
-was tested on 66 JPEGs (318 MB) drawn at random and frozen before its development, and run
-once after its code was frozen.
+**Komla strong** (Strong in the web app) is built for size at a practical speed.
 - **Size:** it made the files **24.7% smaller**. The Rust port of Lepton managed 21.1%,
   packJPG 20.9%, brunsli 20.3% and JPEG XL 18.3%, so its files are 4.7% smaller than the best
   of these. It leads them on baseline and progressive JPEGs alike.
-- **Speed and memory:** it takes **1.7 to 2.0 times the fast mode's time** on one core and
-  1.5 to 1.8 times on eight. With one core it needs at most 55 MiB to compress and 12 MiB to
+- **Speed and memory:** it takes **1.7 to 2.0 times Komla fast's time** on one core and 1.5 to
+  1.8 times on eight. With one core it needs at most 55 MiB to compress and 12 MiB to
   decompress.
 - **paq8px** (23.0% in total) is still 2.4 points ahead on baseline JPEGs, at hundreds of times
   the time. Komla strong wins the total because paq8px has no model for progressive JPEGs.
 
-A **fast JPEG mode** (`komla compress --fast`, and the web app's default) is built for speed and
-little memory. On the same set it made the files **21.4% smaller**, more than every tool but
-paq8px.
+**Komla fast** (Fast, the web app's default) is built for speed and little memory. On the same
+set it made the files **21.4% smaller**, more than every tool but paq8px.
 - **Speed:** it was **the fastest to compress and to decompress** on one core and on eight
   (one-thread decompression ties JPEG XL).
 - **Memory:** it used **the least**, for example **7 MiB to decompress** and **43 MiB to
   compress** with one thread (the others 16 MiB and 280 MiB or more).
 
+The command line also has a third JPEG mode, **maximum**, its default when no mode is given.
+It is an older context-mixing model, about twenty times slower than Komla strong and not in
+the web app, measured only on an earlier test set of 80 JPEGs: 24.1% smaller there, against
+23.1% for Komla strong and 20.2% for Komla fast
+([below](#all-three-jpeg-modes-on-the-earlier-test-set)).
+
 Details, the previous held-out set and the development set:
-[below](#strong-and-fast-modes-size-speed-and-memory).
+[below](#komla-fast-and-komla-strong-size-speed-and-memory).
 
 It comes as
 
 - a **web app** that runs entirely in the browser (the codec is compiled to WebAssembly;
   images never leave your computer): **https://paatai.github.io/Compress/**. For a JPEG it
-  offers Fast and Strong. Fast is the default. The file records the model, so restoring it
-  does not ask which one was used.
+  offers Komla fast (the default) and Komla strong. The file records the model, so restoring
+  it does not ask which one was used.
 - a **command-line tool** (Rust) for macOS and Linux. Files are interchangeable.
 
 ## Results: lossless images (PNG, BMP)
 
 Bits per pixel on the test set (lower is better). The test images were never used for tuning;
 the final codec was run on them once. Every output was decoded again and compared with the
-original pixels by SHA-256 (archives: byte comparison).
+original pixels by SHA-256 (archives: byte comparison). PNG and BMP have a single Komla model:
+the choice between Komla fast and Komla strong applies to JPEG only, so these tables have one
+Komla row.
 
 | Codec | Kodak photos<br>24 images, 9.4 MP | DIV2K photos<br>10 images, 28.0 MP | Screenshots<br>12 images, 9.3 MP | Charts, diagrams, maps<br>12 images, 10.7 MP | **Total**<br>57.4 MP | Komla is smaller by |
 |---|---|---|---|---|---|---|
@@ -115,54 +118,12 @@ in the browser on 8 cores (measured in headless Chrome while other jobs were run
 
 ## Results: lossless JPEG recompression
 
-How much smaller than the original JPEG files (higher is better) on the held-out JPEG test set.
-Komla was tuned only on the development set and run on the test files once, with the final
-code. Every output, of every tool, was decompressed again and compared with the original JPEG
-file byte for byte (SHA-256); a tool that rejects a file or does not restore it exactly is
-counted at the original size. Komla restored all 80 test files exactly.
+Komla has two JPEG models, **Komla fast** and **Komla strong** (`--fast` and `--strong` on the
+command line, Fast and Strong in the web app). They come first below, on a held-out set drawn
+for their evaluation. The command line's third JPEG mode, **maximum** (its default when no mode
+is given), follows: it was measured, with the other two, on the earlier test set.
 
-| Tool | Kodak q50<br>12 files | Kodak q75<br>12 files | Kodak q90 4:4:4<br>12 files | Kodak q95 progressive<br>12 files | Camera photos<br>12 files, 52 MB | Progressive<br>8 files, 25 MB | Grayscale<br>6 files, 5 MB | Screenshots<br>6 files, 2 MB | **Total**<br>80 files, 89 MB | Rejected |
-|---|---|---|---|---|---|---|---|---|---|---|
-| JPEG XL | 16.60% | 13.46% | 14.57% | 8.86% | 17.82% | 12.35% | 16.16% | 21.02% | 16.00% | 0 |
-| brunsli | 20.64% | 16.35% | 16.89% | 11.06% | 20.54% | 14.65% | 20.70% | 22.34% | 18.67% | 0 |
-| Lepton (Dropbox) | 22.14% | 17.88% | 17.62% | 11.24% | 20.78% | 15.14% | 21.34% | 21.57% | 19.00% | 0 |
-| packJPG | 23.32% | 18.48% | 18.53% | 12.02% | 21.05% | 15.57% | 21.07% | 22.46% | 19.33% | 0 |
-| Lepton (Rust port) | 22.07% | 17.88% | 18.15% | 11.49% | 21.30% | 15.74% | 21.96% | 20.26% | 19.49% | 1 |
-| paq8px | **27.93%** | **23.21%** | **24.41%** | 0.94% | **27.43%** | 2.72% | **27.94%** | 26.62% | 19.97% | 0 |
-| **Komla** | 26.97% | 22.31% | 22.98% | **15.45%** | 25.77% | **20.52%** | 26.33% | **27.73%** | **24.11%** | 0 |
-
-| | Baseline JPEGs (62.7 MB) | Progressive JPEGs (26.5 MB) | Total (89.3 MB) |
-|---|---|---|---|
-| Komla | 25.78% | 20.16% | **24.11%** |
-| Best other tool | paq8px 27.31% | Lepton (Rust) 15.44% | paq8px 19.97% |
-| Lepton (Dropbox) | 20.75% | 14.87% | 19.00% |
-| JPEG XL | 17.65% | 12.10% | 16.00% |
-
-So Komla beats Lepton and JPEG XL on every group and on the total, and beats paq8px on the
-total (its output is 5.2% smaller) because paq8px has no progressive JPEG model; on baseline
-JPEGs paq8px, about 35 times slower, is still 1.5 points better. On the development set the
-picture is the same (Komla 25.0% overall, Lepton 19.1%, brunsli 19.4%, JPEG XL 16.8%). Full
-tables, byte counts and the development set: [`bench/results/JPEG_REPORT.md`](bench/results/JPEG_REPORT.md);
-per-file numbers: `bench/results/jpeg_test.jsonl` and `jpeg_dev.jsonl`.
-
-| Tool | Version and command |
-|---|---|
-| JPEG XL | libjxl 0.13.0: `cjxl --lossless_jpeg=1 -e 9`, restored with `djxl` |
-| brunsli | google/brunsli c18b962: `cbrunsli`, `dbrunsli` |
-| Lepton | dropbox/lepton f34c7f4: `lepton -singlethread -allowprogressive` (its default threading for the files where single-threaded mode fails its own round-trip check) |
-| Lepton (Rust port) | microsoft/lepton_jpeg_rust 0.5.9: `lepton_jpeg_util --threads 1` |
-| packJPG | packJPG 2.5n |
-| paq8px | paq8px v217: `paq8px -8` |
-
-**Speed.** Single-threaded, the default (maximum compression) mode compresses and
-decompresses about 0.35 MB of JPEG per second (paq8px 0.01 MB/s). Files above about 5.6
-megapixels are split into stripes coded in parallel: in the browser (headless Chrome, 8
-cores, when the web app still offered this mode) a 12.6-megapixel photo is compressed and
-verified in 13 seconds, a 24-megapixel one in
-12.5 seconds. The fast mode below compresses about 39 times and decompresses about 48 times as
-fast on one core (test set; the maximum mode was not timed again in the final evaluation).
-
-### Strong and fast modes: size, speed and memory
+### Komla fast and Komla strong: size, speed and memory
 
 Three sets:
 
@@ -268,6 +229,87 @@ All tables, with per-group sizes, run-to-run spread, failures and the ratios to 
 [`bench/results/JPEG_SPEED_REPORT.md`](bench/results/JPEG_SPEED_REPORT.md). Per-file numbers:
 `bench/results/jpeg_speed_{heldout2,heldout,dev}.jsonl` and `bench/results/jpeg_paq8px_*.jsonl`.
 
+### All three JPEG modes on the earlier test set
+
+The command line has three JPEG modes:
+
+| Command | Mode | In the web app | Benchmark numbers |
+|---|---|---|---|
+| `komla compress --fast photo.jpg` | **Komla fast** | Fast (the default) | held-out set above; this test set |
+| `komla compress --strong photo.jpg` | **Komla strong** | Strong | held-out set above; this test set |
+| `komla compress photo.jpg` | **Komla maximum**: an older, much slower context-mixing model | not offered | this test set and the development set only |
+
+How much smaller than the original JPEG files (higher is better) on the earlier JPEG test
+set: 80 files, held out from all tuning. Komla maximum ran on it once with its final code in
+the first JPEG round. Komla fast and Komla strong ran on it after their own evaluation, with
+the same code as above. Every output, of every tool, was decompressed again and compared with
+the original JPEG file byte for byte (SHA-256). A tool that rejects a file or does not restore
+it exactly is counted at the original size. All three Komla modes restored all 80 test files
+exactly.
+
+| Tool | Kodak q50<br>12 files | Kodak q75<br>12 files | Kodak q90 4:4:4<br>12 files | Kodak q95 progressive<br>12 files | Camera photos<br>12 files, 52 MB | Progressive<br>8 files, 25 MB | Grayscale<br>6 files, 5 MB | Screenshots<br>6 files, 2 MB | **Total**<br>80 files, 89 MB | Rejected |
+|---|---|---|---|---|---|---|---|---|---|---|
+| JPEG XL | 16.60% | 13.46% | 14.57% | 8.86% | 17.82% | 12.35% | 16.16% | 21.02% | 16.00% | 0 |
+| brunsli | 20.64% | 16.35% | 16.89% | 11.06% | 20.54% | 14.65% | 20.70% | 22.34% | 18.67% | 0 |
+| Lepton (Dropbox) | 22.14% | 17.88% | 17.62% | 11.24% | 20.78% | 15.14% | 21.34% | 21.57% | 19.00% | 0 |
+| packJPG | 23.32% | 18.48% | 18.53% | 12.02% | 21.05% | 15.57% | 21.07% | 22.46% | 19.33% | 0 |
+| Lepton (Rust port) | 22.07% | 17.88% | 18.15% | 11.49% | 21.30% | 15.74% | 21.96% | 20.26% | 19.49% | 1 |
+| paq8px | **27.93%** | 23.21% | **24.41%** | 0.94% | **27.43%** | 2.72% | **27.94%** | 26.62% | 19.97% | 0 |
+| **Komla maximum** | 26.97% | 22.31% | 22.98% | 15.45% | 25.77% | **20.52%** | 26.33% | **27.73%** | **24.11%** | 0 |
+| **Komla strong** | 27.67% | **23.34%** | 23.73% | **16.20%** | 24.85% | 18.93% | 25.88% | 25.99% | 23.11% | 0 |
+| **Komla fast** | 24.22% | 20.14% | 20.29% | 13.61% | 22.04% | 15.85% | 23.19% | 22.50% | 20.20% | 0 |
+
+By frame type (read from the file headers):
+
+| | Sequential (baseline) JPEGs<br>59 files, 62.6 MB | Progressive JPEGs<br>21 files, 26.7 MB | Total<br>89.3 MB |
+|---|---|---|---|
+| **Komla maximum** | 25.75% | **20.26%** | **24.11%** |
+| **Komla strong** | 24.93% | 18.84% | 23.11% |
+| **Komla fast** | 22.08% | 15.78% | 20.20% |
+| Best other tool | paq8px **27.36%** | packJPG 15.39% | paq8px 19.97% |
+| Lepton (Dropbox) | 20.73% | 14.94% | 19.00% |
+| JPEG XL | 17.65% | 12.13% | 16.00% |
+
+**On this set:**
+
+- **All three Komla modes** make the files smaller than Lepton, packJPG, brunsli and JPEG XL,
+  in total and on every group (Komla fast by 0.04 points on screenshots, its narrowest margin).
+  They also beat paq8px's total, but only because paq8px has no progressive JPEG model; on
+  sequential JPEGs paq8px is ahead of all three modes.
+- **Komla maximum** is the smallest in total: 1.00 point ahead of Komla strong here and 0.78
+  on the development set (25.03% against 24.25%; Komla fast 21.16%, Lepton 19.14% and 18.63%,
+  brunsli 19.42%, packJPG 19.31%, JPEG XL 16.80%). Komla strong is ahead of it on the Kodak
+  groups, and Komla maximum is about twenty times slower.
+
+Full tables, byte counts and the development set:
+[`bench/results/JPEG_REPORT.md`](bench/results/JPEG_REPORT.md). Per-file numbers:
+`bench/results/jpeg_test.jsonl` and `jpeg_dev.jsonl`.
+
+| Tool | Version and command |
+|---|---|
+| Komla maximum, strong, fast | this repository: `komla compress`, `komla compress --strong`, `komla compress --fast` |
+| JPEG XL | libjxl 0.13.0: `cjxl --lossless_jpeg=1 -e 9`, restored with `djxl` |
+| brunsli | google/brunsli c18b962: `cbrunsli`, `dbrunsli` |
+| Lepton | dropbox/lepton f34c7f4: `lepton -singlethread -allowprogressive` (its default threading for the files where single-threaded mode fails its own round-trip check) |
+| Lepton (Rust port) | microsoft/lepton_jpeg_rust 0.5.9: `lepton_jpeg_util --threads 1` |
+| packJPG | packJPG 2.5n |
+| paq8px | paq8px v217: `paq8px -8` |
+
+**Speed on this set** (single-threaded, one file per core on 8 cores):
+
+| Mode | Compress | Decompress |
+|---|---|---|
+| Komla maximum | 0.37 MB/s | 0.37 MB/s |
+| Komla strong | 7.76 MB/s | 8.90 MB/s |
+| Komla fast | 12.61 MB/s | 16.46 MB/s |
+| paq8px | 0.01 MB/s | 0.01 MB/s |
+
+Komla maximum splits files above about 5.6 megapixels into stripes coded in parallel. In the
+browser (headless Chrome, 8 cores, when the web app still offered this mode) a 12.6-megapixel
+photo was compressed and verified in 13 seconds, and a 24-megapixel one in 12.5 seconds.
+Komla fast and Komla strong were timed process by process against every tool on the held-out
+set above.
+
 **Data sets** (built and hash-checked by `bench/fetch_jpeg_datasets.py`):
 
 - *Kodak:* the 24 Kodak images encoded with libjpeg-turbo 3.2.1 `cjpeg` at four settings:
@@ -299,9 +341,9 @@ decoded again in the browser and compared with the original by SHA-256 (the pixe
 BMP, the whole file of a JPEG) before it is offered as verified. For PNG and BMP the page also
 shows the size of the original file, ZIP -9 of the same pixels, and (one click) lossless WebP
 and JPEG XL computed in your browser with WebAssembly builds of libwebp and libjxl; for a JPEG
-it shows how much smaller the `.komla` file is. JPEGs use the Fast mode by default; Strong
-(smaller files, up to about twice the time) can be selected under the drop zone. The file
-records the mode, so restoring needs no choice. Drop a `.komla` file to restore the original:
+it shows how much smaller the `.komla` file is. JPEGs use Komla fast (Fast) by default; Komla
+strong (Strong: smaller files, up to about twice the time) can be selected under the drop zone.
+The file records the model, so restoring needs no choice. Drop a `.komla` file to restore the original:
 a JPEG comes back as the identical JPG file, a PNG or BMP as a PNG with the exact original
 pixels. "Check against original…" compares the result with the file you started from.
 
@@ -330,12 +372,21 @@ komla info photo.png.komla        # mode, stripes, checksum, bits per pixel
 komla bench *.png                 # compress, decompress and verify, with timings
 komla pixhash a.png b.png         # SHA-256 of the pixels, independent of the file format
 
-komla compress photo.jpg          # writes photo.jpg.komla (maximum compression)
-komla compress --fast photo.jpg   # fast mode, on all cores (KOMLA_THREADS=n to limit)
-komla compress --strong photo.jpg # strong mode: smaller than fast, up to about twice its time
+komla compress --fast photo.jpg   # Komla fast (the web app's Fast), on all cores (KOMLA_THREADS=n to limit)
+komla compress --strong photo.jpg # Komla strong (the web app's Strong): smaller, up to about twice the time
+komla compress photo.jpg          # Komla maximum: a third, much slower mode (the default without a flag)
 komla decompress photo.jpg.komla  # restores photo.jpg, identical to the original file (any mode)
 komla bench [--fast | --strong] *.jpg  # compress, decompress, compare files by SHA-256, timings
 ```
+
+For JPEG the command line has three modes. `--fast` and `--strong` are Komla fast and Komla
+strong, the two models of the web app and of the held-out benchmark above. Without a flag it
+uses Komla maximum: an older context-mixing model that is about twenty times slower than Komla
+strong, not offered in the web app, and measured only on the earlier test and development sets.
+There it makes files about 1 point smaller than Komla strong; see
+[all three JPEG modes](#all-three-jpeg-modes-on-the-earlier-test-set). The file records the
+mode, so `komla decompress` needs no flag. PNG and BMP have a single model, and `--fast` and
+`--strong` do not apply to them.
 
 Decompression always checks the CRC-32 stored in the file (of the pixels for PNG/BMP, of the
 whole original file for JPEG) and fails loudly on any mismatch. The `.github/workflows/release.yml` workflow builds macOS (Apple Silicon and Intel) and
@@ -437,7 +488,11 @@ slower, is still 4.8% smaller on 768×512 crops of the development photos and 34
 development screenshots and graphics. Komla trades that last bit of compression for being
 practical in a browser.
 
-### Lossless JPEG recompression
+### Lossless JPEG recompression (Komla maximum)
+
+This section describes Komla maximum, the command line's default JPEG mode. Its parser,
+re-encoder and verification (point 1) are shared by Komla fast and Komla strong, whose models
+follow in the next two sections.
 
 1. **Exact re-encoding.** The file is split into its marker segments, which are kept as they
    are, and the entropy-coded scans, which are Huffman-decoded into the quantized DCT
@@ -510,9 +565,9 @@ statistics (−0.2), coding all nonzero counts first so that blocks can see the 
 blocks to the right and below (0), phase-continuity sign contexts (0), least-squares inputs
 from blocks two steps away (0).
 
-### Fast JPEG mode
+### Fast JPEG mode (Komla fast)
 
-`komla compress --fast` (and the web app's default JPEG mode) uses the same parser, the same
+`komla compress --fast` (Fast, the web app's default JPEG mode) uses the same parser, the same
 libjpeg-rule re-encoder and the same verification, with a model built for speed:
 
 1. **One decoding step per coefficient.** Whether a coefficient is zero is a 16-bit adaptive
@@ -581,7 +636,7 @@ decoding), four times larger stripes (+0.18 points, but four times the memory wi
 threads), DC contexts from the neighbours' DC prediction errors (no gain), and other prior
 strengths (no gain).
 
-### Strong JPEG mode
+### Strong JPEG mode (Komla strong)
 
 `komla compress --strong` (Strong in the web app) keeps the fast mode's container, parser,
 re-encoder, verification, threads, streaming, coding order and one-step-per-coefficient coding,

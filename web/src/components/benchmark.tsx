@@ -32,8 +32,9 @@ export function Benchmark() {
       <div className="space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight">Benchmark</h2>
         <p className="max-w-3xl text-muted-foreground">
-          Bits per pixel on a public test set (lower is better). Every result was decoded again and hash-checked against the original pixels. Komla was tuned
-          only on a separate set of images.
+          Bits per pixel on a public test set of PNG images (lower is better). Every result was decoded again and hash-checked against the original pixels. Komla was
+          tuned only on a separate set of images. PNG and BMP have a single Komla model; the choice between Komla fast and Komla strong applies to JPEG only, so this
+          table has one Komla row.
         </p>
       </div>
       <div className="overflow-x-auto rounded-xl border">

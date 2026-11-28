@@ -1,43 +1,157 @@
-import data from '@/data/jpeg-benchmark.json'
-import speedData from '@/data/jpeg-speed.json'
+import { jpegBench, jpegSpeed as speed, type JpegSpeedRow as SpeedRow } from '@/lib/jpeg-results'
 import { cn } from '@/lib/utils'
 
-interface Group {
-  id: string
-  label: string
-  files: number
-  megabytes: number
-}
-interface Codec {
-  id: string
-  label: string
-  saved: Record<string, number>
-  fails: number
-  komla?: boolean
-}
-interface JpegBenchData {
-  groups: Group[]
-  codecs: Codec[]
+const REPORT = 'https://github.com/paatai/Compress/blob/main/bench/results/JPEG_SPEED_REPORT.md'
+const EARLIER = 'https://github.com/paatai/Compress/blob/main/bench/results/JPEG_REPORT.md'
+
+const pct = (v: number) => `${v.toFixed(2)}%`
+const mbs = (v: number) => `${v.toFixed(v < 1 ? 3 : 2)} MB/s`
+const others = jpegBench.codecs.filter((c) => !c.komla)
+const best = (col: string) => Math.max(...others.filter((c) => c.saved[col] !== undefined).map((c) => c.saved[col]))
+
+function Summary() {
+  const s = jpegBench.codecs.find((c) => c.id === 'komla-strong')
+  const f = jpegBench.codecs.find((c) => c.id === 'komla-fast')
+  const paq = jpegBench.codecs.find((c) => c.id === 'paq8px')
+  const practical = others.filter((c) => c.id !== 'paq8px').sort((a, b) => b.saved.total - a.saved.total)[0]
+  const row = (id: string) => speed.rows.find((r) => r.id === id && r.threads === '1t')
+  const rs = row('komla-strong')
+  const rp = row('paq8px')
+  if (!s || !f || !paq || !practical || !rs || !rp) return null
+  const slower = Math.round(rs.enc / rp.enc / 100) * 100
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[s, f].map((k) => {
+          const r = row(k.id)
+          return (
+            <div key={k.id} className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+              <div className="text-sm font-medium">{k.label}</div>
+              <div className="mt-1 text-3xl font-semibold tabular-nums">{pct(k.saved.total)}</div>
+              <div className="text-sm text-muted-foreground">smaller than the JPEGs</div>
+              {r && (
+                <div className="mt-3 text-xs text-muted-foreground tabular-nums">
+                  One thread: {mbs(r.enc)} to compress, {mbs(r.dec)} to decompress, {Math.round(r.enc_mib)} / {Math.round(r.dec_mib)} MiB peak memory · {k.fails} failed files
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        The best other tool here apart from paq8px, {practical.label}, makes these files {pct(practical.saved.total)} smaller. paq8px makes them {pct(paq.saved.total)} smaller,
+        roughly {slower} times slower than Komla strong; it has no model for progressive JPEGs (it saves {pct(paq.saved.progressive)} on them), and on the{' '}
+        {jpegBench.frames.sequential} sequential (baseline) files it is ahead of both Komla models: {pct(paq.saved.sequential)} against {pct(s.saved.sequential)} for Komla strong and{' '}
+        {pct(f.saved.sequential)} for Komla fast.
+      </p>
+    </div>
+  )
 }
 
-const bench = data as JpegBenchData
-
-interface SpeedRow {
-  id: string
-  label: string
-  threads: '1t' | 'mt'
-  saved: number
-  enc: number
-  dec: number
-  enc_mib: number
-  dec_mib: number
-  fails: number
+function GroupTable() {
+  const cols = [...jpegBench.groups.map((g) => g.id), 'total']
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-semibold tracking-tight">Size by kind of image</h3>
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[56rem] text-sm">
+          <thead className="bg-muted/50 text-left">
+            <tr>
+              <th className="px-3 py-3 font-medium">Tool</th>
+              {jpegBench.groups.map((g) => (
+                <th key={g.id} className="px-3 py-3 text-right font-medium">
+                  <div>{g.label}</div>
+                  <div className="text-xs font-normal text-muted-foreground">
+                    {g.files} files, {g.megabytes.toFixed(1)} MB
+                  </div>
+                </th>
+              ))}
+              <th className="px-3 py-3 text-right font-medium">Total</th>
+              <th className="px-3 py-3 text-right font-medium">Rejected</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jpegBench.codecs.map((codec) => (
+              <tr key={codec.id} className={cn('border-t', codec.komla && 'bg-emerald-500/5 font-semibold')}>
+                <td className="px-3 py-2.5 whitespace-nowrap">{codec.label}</td>
+                {cols.map((c) => (
+                  <td key={c} className={cn('px-3 py-2.5 text-right tabular-nums', !codec.komla && codec.saved[c] === best(c) && 'font-semibold')}>
+                    {codec.saved[c] === undefined ? '—' : pct(codec.saved[c])}
+                  </td>
+                ))}
+                <td className="px-3 py-2.5 text-right tabular-nums">{codec.fails}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            {jpegBench.codecs
+              .filter((c) => c.komla)
+              .map((k) => (
+                <tr key={k.id} className="border-t bg-muted/30 text-xs text-muted-foreground">
+                  <td className="px-3 py-2.5 whitespace-nowrap">{k.label} vs best other</td>
+                  {cols.map((c) => {
+                    const d = k.saved[c] - best(c)
+                    return (
+                      <td key={c} className="px-3 py-2.5 text-right tabular-nums">
+                        {`${d >= 0 ? '+' : ''}${d.toFixed(2)}`}
+                      </td>
+                    )
+                  })}
+                  <td />
+                </tr>
+              ))}
+          </tfoot>
+        </table>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        One thread. Points of savings; the best other tool in each column is in bold, and the last two rows give each Komla model's difference to it. Dropbox's Lepton
+        refuses {jpegBench.codecs.find((c) => c.id === 'lepton')?.fails} files in its single-threaded mode (mostly progressive ones); with all threads it refuses{' '}
+        {speed.rows.find((r) => r.id === 'lepton' && r.threads === 'mt')?.fails} and saves {pct(speed.rows.find((r) => r.id === 'lepton' && r.threads === 'mt')?.saved ?? 0)}.
+      </p>
+    </div>
+  )
 }
-const speed = speedData as { set: string; files: number; bytes: number; rows: SpeedRow[] }
 
-/** Size, speed and peak memory of every tool, one thread and all cores. */
+function FrameTable() {
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-semibold tracking-tight">Sequential and progressive JPEGs</h3>
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[32rem] text-sm">
+          <thead className="bg-muted/50 text-left">
+            <tr>
+              <th className="px-3 py-3 font-medium">Tool</th>
+              <th className="px-3 py-3 text-right font-medium">
+                <div>Sequential (baseline)</div>
+                <div className="text-xs font-normal text-muted-foreground">{jpegBench.frames.sequential} files</div>
+              </th>
+              <th className="px-3 py-3 text-right font-medium">
+                <div>Progressive</div>
+                <div className="text-xs font-normal text-muted-foreground">{jpegBench.frames.progressive} files</div>
+              </th>
+              <th className="px-3 py-3 text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jpegBench.codecs.map((codec) => (
+              <tr key={codec.id} className={cn('border-t', codec.komla && 'bg-emerald-500/5 font-semibold')}>
+                <td className="px-3 py-2.5 whitespace-nowrap">{codec.label}</td>
+                {['sequential', 'progressive', 'total'].map((c) => (
+                  <td key={c} className={cn('px-3 py-2.5 text-right tabular-nums', !codec.komla && codec.saved[c] === best(c) && 'font-semibold')}>
+                    {pct(codec.saved[c])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted-foreground">One thread, as above (Dropbox's Lepton refuses most progressive files when single-threaded).</p>
+    </div>
+  )
+}
+
 function SpeedTable() {
-  if (!speed.rows.length) return null
   const groups: [SpeedRow['threads'], string][] = [
     ['1t', 'One thread'],
     ['mt', 'All cores (8)'],
@@ -46,13 +160,11 @@ function SpeedTable() {
     <div className="space-y-3">
       <h3 className="text-lg font-semibold tracking-tight">Size, speed and memory</h3>
       <p className="max-w-3xl text-sm text-muted-foreground">
-        {speed.files} JPEGs ({(speed.bytes / 1e6).toFixed(0)} MB) drawn at random for the final evaluation and run once, after Komla's code was frozen: every tool one
-        process at a time on the same machine, all tools on a file before the next. Speed is megabytes of JPEG per second for the whole process; memory is the largest
-        peak of any file. Komla's fast mode is the fastest and uses the least memory in every column; packJPG and the single-threaded Rust port of Lepton make these
-        files 0.3 and 0.2 points smaller, and paq8px 0.8 points smaller at a thousandth of the speed.
+        Every tool one process at a time on the same machine, all tools on a file before the next, fastest of three runs. Speed is megabytes of JPEG per second for the
+        whole process; memory is the largest peak of any file. Tools without threads repeat their single-threaded figures.
       </p>
       <div className="overflow-x-auto rounded-xl border">
-        <table className="w-full min-w-[44rem] text-sm">
+        <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
               <th className="px-3 py-3 font-medium">Tool</th>
@@ -61,25 +173,30 @@ function SpeedTable() {
               <th className="px-3 py-3 text-right font-medium">Decompress</th>
               <th className="px-3 py-3 text-right font-medium">Memory, compress</th>
               <th className="px-3 py-3 text-right font-medium">Memory, decompress</th>
+              <th className="px-3 py-3 text-right font-medium">Rejected</th>
             </tr>
           </thead>
           {groups.map(([th, title]) => (
             <tbody key={th}>
               <tr className="border-t bg-muted/30">
-                <td colSpan={6} className="px-3 py-2 text-xs font-medium text-muted-foreground">
+                <td colSpan={7} className="px-3 py-2 text-xs font-medium text-muted-foreground">
                   {title}
                 </td>
               </tr>
               {speed.rows
                 .filter((r) => r.threads === th)
                 .map((r) => (
-                  <tr key={r.id + th} className={cn('border-t', r.id === 'komla-fast' && 'bg-emerald-500/5 font-semibold')}>
-                    <td className="px-3 py-2.5 whitespace-nowrap">{r.label}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.saved.toFixed(1)}%</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.enc.toFixed(r.enc < 1 ? 2 : 1)} MB/s</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.dec.toFixed(r.dec < 1 ? 2 : 1)} MB/s</td>
+                  <tr key={r.id + th} className={cn('border-t', r.komla && 'bg-emerald-500/5 font-semibold')}>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {r.label}
+                      {r.separate ? ' *' : ''}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{pct(r.saved)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{mbs(r.enc)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{mbs(r.dec)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{Math.round(r.enc_mib)} MiB</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{Math.round(r.dec_mib)} MiB</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{r.fails}</td>
                   </tr>
                 ))}
             </tbody>
@@ -87,83 +204,38 @@ function SpeedTable() {
         </table>
       </div>
       <p className="text-xs text-muted-foreground">
-        JPEG XL: cjxl --lossless_jpeg=1 at its default effort (7), djxl; brunsli, packJPG and paq8px have no threads; paq8px ran separately (indicative times).
-        Development and test sets, failures, commands and per-group sizes: bench/results/JPEG_SPEED_REPORT.md.
+        * paq8px needs hours for this set, so it ran separately, several files at a time; its times are indicative only. Tools: JPEG XL (libjxl 0.13, cjxl
+        --lossless_jpeg=1 at its default effort 7, djxl), Dropbox's Lepton and its Rust port, brunsli, packJPG 2.5n and paq8px v217 (-8); brunsli, packJPG and paq8px
+        have no threads.
       </p>
     </div>
   )
 }
 
 export function JpegBenchmark() {
-  if (!bench.codecs.length) return null
-  const cols = [...bench.groups.map((g) => g.id), 'total']
-  const best: Record<string, number> = {}
-  for (const c of cols) best[c] = Math.max(...bench.codecs.filter((x) => !x.komla && x.saved[c] !== undefined).map((x) => x.saved[c]))
-  const komla = bench.codecs.find((c) => c.komla)
-  const files = bench.groups.reduce((a, g) => a + g.files, 0)
-  const mb = bench.groups.reduce((a, g) => a + g.megabytes, 0)
+  if (!jpegBench.codecs.length) return null
   return (
-    <section id="jpeg-benchmark" className="scroll-mt-20 space-y-6">
+    <section id="jpeg-benchmark" className="scroll-mt-20 space-y-8">
       <div className="space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight">JPEG recompression benchmark</h2>
         <p className="max-w-3xl text-muted-foreground">
-          How much smaller than the original JPEG files (higher is better), on a held-out test set of {files} JPEGs ({mb.toFixed(0)} MB): Kodak images encoded at several
-          qualities, and camera photos, progressive, grayscale and screenshot JPEGs from Wikimedia Commons. Every output was decompressed again and compared with the
-          original file byte for byte; a tool that rejects a file counts it at its original size.
+          How much smaller than the original JPEG files (higher is better), with Komla's two JPEG models, Komla fast (the default here) and Komla strong, against the
+          leading lossless JPEG recompressors. The {jpegBench.files} JPEGs ({(jpegBench.bytes / 1e6).toFixed(1)} MB: camera originals, edited photos, progressive,
+          black-and-white, scans, screenshots and small web images from Wikimedia Commons) were drawn at random and frozen before this version's models were developed,
+          and Komla ran on them once, after its code was frozen. Every output was decompressed again and compared with the original file byte for byte; a file a tool
+          rejects counts at its original size.
         </p>
       </div>
-      <div className="overflow-x-auto rounded-xl border">
-        <table className="w-full min-w-[52rem] text-sm">
-          <thead className="bg-muted/50 text-left">
-            <tr>
-              <th className="px-3 py-3 font-medium">Tool</th>
-              {bench.groups.map((g) => (
-                <th key={g.id} className="px-3 py-3 text-right font-medium">
-                  <div>{g.label}</div>
-                  <div className="text-xs font-normal text-muted-foreground">{g.files} files</div>
-                </th>
-              ))}
-              <th className="px-3 py-3 text-right font-medium">Total</th>
-              <th className="px-3 py-3 text-right font-medium">Rejected</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bench.codecs.map((codec) => (
-              <tr key={codec.id} className={cn('border-t', codec.komla && 'bg-emerald-500/5 font-semibold')}>
-                <td className="px-3 py-2.5 whitespace-nowrap">{codec.label}</td>
-                {cols.map((c) => {
-                  const v = codec.saved[c]
-                  return (
-                    <td key={c} className={cn('px-3 py-2.5 text-right tabular-nums', !codec.komla && v === best[c] && 'font-semibold')}>
-                      {v === undefined ? '—' : `${v.toFixed(1)}%`}
-                    </td>
-                  )
-                })}
-                <td className="px-3 py-2.5 text-right tabular-nums">{codec.fails}</td>
-              </tr>
-            ))}
-          </tbody>
-          {komla && (
-            <tfoot>
-              <tr className="border-t bg-muted/30 text-xs text-muted-foreground">
-                <td className="px-3 py-2.5">Komla vs best other</td>
-                {cols.map((c) => (
-                  <td key={c} className="px-3 py-2.5 text-right tabular-nums">
-                    {komla.saved[c] !== undefined ? `${komla.saved[c] - best[c] >= 0 ? '+' : ''}${(komla.saved[c] - best[c]).toFixed(1)}` : '—'}
-                  </td>
-                ))}
-                <td />
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Points of savings, Komla's maximum compression mode; the last row is the difference to the best other tool in each column. Tools: libjxl 0.13 (cjxl
-        --lossless_jpeg=1 -e 9), brunsli, Dropbox Lepton and its Rust port, packJPG 2.5n, paq8px v217 (-8). Full tables, speeds and commands:
-        bench/results/JPEG_REPORT.md.
-      </p>
+      <Summary />
+      <GroupTable />
+      <FrameTable />
       <SpeedTable />
+      <p className="max-w-3xl text-xs text-muted-foreground">
+        All tables, the development set and the previous held-out set: <a className="underline underline-offset-2 hover:text-foreground" href={REPORT}>JPEG_SPEED_REPORT.md</a>.
+        The command line also has a third JPEG mode, maximum (its default when no mode is given): a much slower context-mixing model that this page does not offer and
+        that was not part of this evaluation. On an earlier test set of 80 JPEGs it saved 24.11%, against 23.11% for Komla strong and 20.20% for Komla fast (
+        <a className="underline underline-offset-2 hover:text-foreground" href={EARLIER}>JPEG_REPORT.md</a>).
+      </p>
     </section>
   )
 }

@@ -20,6 +20,8 @@ export interface Job {
   error?: string
   info?: ImageInfo
   jpegInfo?: JpegInfo
+  /** the JPEG model asked for (the result's `jpegInfo` names the one used) */
+  requested?: JpegCodec
   /** restored JPEG file */
   jpeg?: Uint8Array
   stripes?: number
@@ -182,6 +184,7 @@ export function useJobs() {
           id,
           kind: isKomla ? 'decompress' : 'compress',
           format: isJpg ? 'jpeg' : 'image',
+          requested: isJpg ? jpegMode : undefined,
           name: file.name,
           inputBytes: file.size,
           previewUrl: isKomla ? undefined : URL.createObjectURL(file),
