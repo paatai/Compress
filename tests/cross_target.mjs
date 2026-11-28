@@ -1,6 +1,7 @@
 // Cross-target determinism check: the WebAssembly build must produce byte-identical
 // .komla files to the native CLI and decode native files exactly. PNG/BMP inputs are compared
-// by pixels, JPEG inputs (default, fast and strong mode) by the restored file bytes.
+// by pixels, JPEG inputs (Komla maximum, fast and strong) by the restored file bytes; the native
+// command line's default JPEG mode must give the same file as Komla strong.
 // usage: node tests/cross_target.mjs <komla.wasm> <native komla binary> <images...>
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -35,7 +36,8 @@ for (const img of images) {
   const wasmOut = call(jpeg ? 'komla_jpeg_compress' : 'komla_compress', src)
   const encMs = performance.now() - t0
   const nativePath = join(tmp, 'n.komla')
-  execFileSync(nativeBin, ['compress', img, '-o', nativePath], { stdio: 'ignore' })
+  // the whole-file JPEG entry point is Komla maximum, which the command line runs with --maximum
+  execFileSync(nativeBin, ['compress', ...(jpeg ? ['--maximum'] : []), img, '-o', nativePath], { stdio: 'ignore' })
   const nativeOut = readFileSync(nativePath)
   const same = Buffer.compare(Buffer.from(wasmOut), nativeOut) === 0
   const t1 = performance.now()
@@ -65,12 +67,16 @@ for (const img of images) {
     const modePath = join(tmp, 'm.komla')
     execFileSync(nativeBin, ['compress', `--${mode}`, img, '-o', modePath], { stdio: 'ignore' })
     const modeNative = readFileSync(modePath)
-    const msame = Buffer.compare(Buffer.from(modeWasm), modeNative) === 0
+    let msame = Buffer.compare(Buffer.from(modeWasm), modeNative) === 0
+    if (mode === 'strong') {
+      execFileSync(nativeBin, ['compress', img, '-o', modePath], { stdio: 'ignore' })
+      msame &&= Buffer.compare(readFileSync(modePath), modeNative) === 0
+    }
     const t3 = performance.now()
     const mok = Buffer.compare(Buffer.from(call('komla_jpeg_decompress', modeNative)), src) === 0
     const mdecMs = performance.now() - t3
     if (!msame || !mok) failures++
-    console.log(`  ${mode} mode: ${modeWasm.length} bytes, wasm==native ${msame}, restored file ${mok ? 'OK' : 'MISMATCH'}, wasm enc ${(mencMs / 1000).toFixed(2)}s dec ${(mdecMs / 1000).toFixed(2)}s`)
+    console.log(`  ${mode} mode${mode === 'strong' ? ' (also the native default)' : ''}: ${modeWasm.length} bytes, wasm==native ${msame}, restored file ${mok ? 'OK' : 'MISMATCH'}, wasm enc ${(mencMs / 1000).toFixed(2)}s dec ${(mdecMs / 1000).toFixed(2)}s`)
   }
 }
 rmSync(tmp, { recursive: true })
