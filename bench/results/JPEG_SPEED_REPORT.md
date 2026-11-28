@@ -3,7 +3,7 @@
 Komla's two lossless JPEG modes against the leading lossless JPEG recompressors on three sets of JPEG files, single-threaded and on all eight cores:
 
 - **Komla strong** (`komla compress --strong`, new in this round) puts this round's model in the fast mode's container. The model adds predicted signs and mantissas, adaptive edge and DC extrapolation, chroma from luma, averaged distributions with learned weights and activity contexts.
-- **Komla fast** (`komla compress --fast`) is the fast model after one more round of model changes (commit 155790a, made before the new held-out set was drawn), with smaller headers: 0.50 points smaller than the previous evaluation's fast mode on all three sets, about two-thirds of it from the coefficient model.
+- **Komla fast** (`komla compress --fast`) is the fast model after one more round of model changes (commit 155790a, made before the new held-out set was drawn), with smaller headers: 0.50 to 0.52 points smaller than the previous evaluation's fast mode on the three sets, 69–76% of it from the coefficient model.
 - **Komla fast (PR #2)**, the fast mode exactly as evaluated last time (commit 8430279), is included as the reference for the strong mode's budget: within about twice its time.
 
 ## Summary

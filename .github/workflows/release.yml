@@ -168,3 +168,24 @@ jobs:
           ls -l "$name"
           cd ..
           .github/release/roundtrip.sh "dl/$name/komla${{ matrix.exe }}" "${{ matrix.prefix }}"
+
+  verified:
+    # the release notes say the published archives were tested only once they have been
+    if: github.ref_type == 'tag'
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: checksums
+          path: dist
+      - name: Add the verification to the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            cat dist/notes.md
+            echo
+            echo "**Verified after publishing:** every archive above was downloaded again from this release, checked against \`SHA256SUMS.txt\` and tested on its platform with the same round trips ([workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
+          } > notes.md
+          gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

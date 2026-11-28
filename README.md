@@ -410,8 +410,10 @@ restore the `.komla` files once with `komla decompress`, which checks the stored
 whole file.
 
 Decompression always checks the CRC-32 stored in the file (of the pixels for PNG/BMP, of the
-whole original file for JPEG) and fails loudly on any mismatch. The `.github/workflows/release.yml` workflow builds macOS (Apple Silicon and Intel) and
-Linux binaries when a `v*` tag is pushed.
+whole original file for JPEG) and fails loudly on any mismatch. When a `v*` tag is pushed,
+the `.github/workflows/release.yml` workflow builds and tests macOS (Apple Silicon and Intel),
+Linux and Windows binaries and publishes them with SHA-256 checksums; the published archives
+are then downloaded again and tested on their platforms.
 
 **What is preserved:** for PNG and BMP, the exact pixel values (8/16-bit gray, gray+alpha,
 RGB, RGBA; palette and low-bit-depth PNGs are restored as 8-bit gray/RGB/RGBA with identical

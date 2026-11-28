@@ -22,7 +22,7 @@ JPEG files are recompressed losslessly: decompress gives back the original file
 byte for byte (checked with a CRC-32 of the whole file). JPEGs that cannot be
 reproduced exactly from their coefficients are stored as they are. JPEG modes:
   --strong   Komla strong, the default: the stronger of the web app's two
-             models, in about twice the time of Komla fast; uses all cores
+             models, in up to about twice the time of Komla fast; uses all cores
   --fast     Komla fast, the web app's default model: quicker, a little
              larger; uses all cores
   --maximum  Komla maximum: an older, third model, about twenty times

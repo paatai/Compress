@@ -18,7 +18,8 @@ On the same files paq8px saves 23.00%, Lepton (Rust port) 21.05%, packJPG 20.92%
 20.29% and JPEG XL 18.26%. paq8px stays ahead on baseline JPEGs (27.79% against 25.40% for
 Komla strong) but has no model for progressive ones. A third mode, Komla maximum
 (`--maximum`), is an older model about twenty times slower than Komla strong, measured only on
-an earlier test set (24.11% there, against 23.11% for Komla strong and 20.20% for Komla fast).
+an earlier test set and the development set (24.11% on the test set, against 23.11% for Komla
+strong and 20.20% for Komla fast).
 PNG and BMP have a single model. Full results:
 https://github.com/paatai/Compress/blob/main/bench/results/JPEG_SPEED_REPORT.md
 
@@ -32,7 +33,7 @@ cd komla-VERSION-<target>
 ./komla compress --fast photo.jpg              # Komla fast: quicker, a little larger
 ./komla decompress photo.jpg.komla             # restores photo.jpg byte for byte (any mode)
 ./komla compress image.png                     # PNG and BMP
-./komla decompress image.png.komla
+./komla decompress image.png.komla -o restored.png  # same pixels; PNG metadata (text, ICC profile, gamma) is not kept
 ```
 
 - **macOS:** the binaries are not signed or notarized. If macOS blocks `komla`, run
@@ -46,8 +47,7 @@ cd komla-VERSION-<target>
 **Checked.** Every binary was built and tested on its own platform (the Intel macOS binary
 under Rosetta 2). Every test JPEG was round-tripped without a flag (checked to give Komla
 strong) and with `--strong`, `--fast` and `--maximum`, restored with one thread and with four,
-plus a PNG. The binaries were then downloaded again from this release, checked against the
-checksums below, and tested the same way.
+plus a PNG.
 
 **SHA-256 checksums** (also in `SHA256SUMS.txt`):
 
