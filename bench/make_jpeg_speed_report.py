@@ -29,7 +29,7 @@ LABEL = dict(CODECS)
 KOMLA = ["komla-strong", "komla-fast"]
 OWN = {"komla-strong", "komla-fast", "komla-pr2", "komla"}
 SETS = {
-    "heldout2": ("New held-out random set", "drawn at random for this evaluation and frozen by SHA-256 before any work on the model (see above); never used for tuning; Komla's code and parameters were frozen before its first run, and it was run once"),
+    "heldout2": ("New held-out random set", "drawn at random for this evaluation and frozen by SHA-256 before any work on Komla strong (see above); never used for tuning; Komla's code and parameters were frozen before its first run, and it was run once"),
     "heldout": ("Previous held-out random set", "drawn at random for the previous evaluation, where Komla's fast mode ran on it once; not used for tuning since"),
     "dev": ("Development set", "used for all tuning of Komla (contexts, priors, parameters)"),
     "test": ("Test set", "held out from tuning, but already used in earlier evaluations of Komla"),
@@ -337,14 +337,15 @@ def write_site(name, rows, table, n, total):
     def saved(sel):
         i = sum(r["input"] for r in sel)
         o = sum(r["bytes"] if r["ok"] else r["input"] for r in sel)
-        return round(100 * (1 - o / i), 2)
+        return round(100 * (1 - o / i), 6)
 
     flags = lambda c: {**({"komla": True} if c in KOMLA else {}), **({"separate": True} if c == "paq8px" else {})}
     sizes = []
     for c in ids:
         rs = [r for r in rows if r["codec"] == c and r["threads"] == "1t"]
         s = {g: saved([r for r in rs if r["group"] == g]) for g in groups}
-        s.update(sequential=saved([r for r in rs if not prog[r["image"]]]), progressive=saved([r for r in rs if prog[r["image"]]]), total=saved(rs))
+        # (frame types under their own keys: one of the groups is also called "progressive")
+        s.update(frame_sequential=saved([r for r in rs if not prog[r["image"]]]), frame_progressive=saved([r for r in rs if prog[r["image"]]]), total=saved(rs))
         sizes.append({"id": c, "label": LABEL[c], "saved": s, "fails": sum(1 for r in rs if not r["ok"]), **flags(c)})
     data = {
         "set": name,
@@ -362,7 +363,7 @@ def write_site(name, rows, table, n, total):
         "files": n,
         "bytes": total,
         "rows": [
-            {"id": c, "label": LABEL[c], "threads": th, "saved": round(v["saved"], 2), "enc": round(v["enc"], 4), "dec": round(v["dec"], 4), "enc_mib": round(v["enc_mib"], 1), "dec_mib": round(v["dec_mib"], 1), "fails": v["fails"], **flags(c)}
+            {"id": c, "label": LABEL[c], "threads": th, "saved": round(v["saved"], 6), "enc": round(v["enc"], 6), "dec": round(v["dec"], 6), "enc_mib": round(v["enc_mib"], 6), "dec_mib": round(v["dec_mib"], 6), "fails": v["fails"], **flags(c)}
             for c in ids
             for th in ("1t", "mt")
             if (v := table.get((c, th)))

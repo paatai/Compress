@@ -16,7 +16,7 @@ Komla's two lossless JPEG modes against the leading lossless JPEG recompressors 
   - JPEG XL: 18.26%.
 
   Komla strong's files are 4.7% smaller than the best of them. It leads on sequential (baseline) files by 3.5 points and on progressive files by 4.5. The previous held-out set gives the same picture: 24.00% against 20.20% for packJPG and 20.12% for Lepton's Rust port. Komla's fast mode of the previous evaluation saved 20.95% and 19.88% on these sets.
-- **Against paq8px: only partly.** Komla strong wins every set's total, by 1.73 points on the new held-out set and 3.34 on the previous one. That is only because paq8px has no model for progressive JPEGs (it saves 3.5% to 4.6% on them). On sequential JPEGs paq8px stays ahead by 2.39 points on the new held-out set (27.79% against 25.40%) and by 2.26 on the previous one, at roughly 600 to 3,300 times the time (paq8px's times are indicative).
+- **Against paq8px: only partly.** Komla strong wins every set's total, by 1.73 points on the new held-out set and 3.34 on the previous one. That is only because paq8px has no model for progressive JPEGs (it saves 3.5% to 4.6% on them). On sequential JPEGs paq8px stays ahead by 2.40 points on the new held-out set (27.79% against 25.40%) and by 2.26 on the previous one, at roughly 600 to 3,300 times the time (paq8px's times are indicative).
 
 **Speed and memory.** These are the practical limits Komla strong stays within, against the fast mode of the previous evaluation:
 
@@ -27,7 +27,7 @@ Komla's two lossless JPEG modes against the leading lossless JPEG recompressors 
 | Development | 1.71x | 1.90x | 1.69x | 1.79x |
 
 - **Memory:** at most 55 MiB to compress and 12 MiB to decompress with one thread, and 124 to 169 MiB with eight. That is 1.2 to 2.3 times the fast mode's.
-  - On the held-out sets, with their large images, that is far below every other tool: 280 MiB or more to compress, and 238 MiB or more to decompress, except Dropbox's Lepton single-threaded at 16 to 19 MiB.
+  - On the held-out sets, with their large images, that is far below every other tool: 224 MiB or more to compress (280 MiB or more on the new held-out set), and 238 MiB or more to decompress, except Dropbox's Lepton single-threaded at 16 to 19 MiB.
   - On the development set's smaller images, with eight cores, it is close to packJPG's and the Leptons'.
 - **Speed against the other tools:**
   - **One thread:** Komla strong is slower than JPEG XL, Lepton's Rust port and brunsli (11% to 49% slower). It is faster than packJPG and paq8px, and faster than or as fast as Dropbox's Lepton.
@@ -47,14 +47,14 @@ Komla's two lossless JPEG modes against the leading lossless JPEG recompressors 
 
 **Sets.**
 
-- *New held-out random set* (66 files, 317.5 MB): drawn at the start of this round, before any work on the model.
+- *New held-out random set* (66 files, 317.5 MB): drawn at the start of this round, before any work on Komla strong. Komla fast's model is older (it predates the draw) but was never tuned on these files.
   - **How it was drawn:** `bench/select_heldout.py draw --name heldout2 --seed 20261128 --exclude datasets/jpeg_heldout.json` took the files from the same recorded pool (`bench/datasets/jpeg_heldout_pool.json.gz`) as the previous held-out set. It used the same groups and checks, and no file was picked or rejected by hand.
   - **Exclusions:** the pool already excluded every development and test file. The 66 files of the previous held-out set were excluded as well.
-  - **Frozen:** the files' SHA-256 hashes (`bench/datasets/jpeg_heldout2.sha256`) were committed before any work on the model and checked again right before the final run.
+  - **Frozen:** the files' SHA-256 hashes (`bench/datasets/jpeg_heldout2.sha256`) were committed before any work on Komla strong and checked again right before the final run.
   - **Composition, from the file headers:**
     - 49 baseline and 17 progressive files.
     - Luma sampling: 4:4:4 in 28, 4:2:0 in 22, 4:2:2 in 8, grayscale in 8.
-    - Restart markers in 17; 4 files do not end with the end-of-image marker (data after the image).
+    - Restart markers in 17; 8 files have data after the end of the image (5 of them do not end with the end-of-image marker).
     - Sizes from 18 KB to 13.2 MB (median 5.1 MB), up to 83.6 megapixels (median 10.0).
   - **Run once:** Komla's code and parameters were frozen at commit 1924419 before Komla first ran on this set. It was then run exactly once, in the final evaluation below, with every tool.
 - *Previous held-out random set* (66 files, 227.6 MB, seed 20261127): drawn for the previous evaluation, where Komla's fast mode as of PR #2 ran on it once. In this round no Komla version ran on it before the final evaluation, and it was not used for any decision.
@@ -87,12 +87,12 @@ Komla's two lossless JPEG modes against the leading lossless JPEG recompressors 
   - least-squares prediction weights;
   - 1.4 MB of learned starting distributions.
 
-  The held-out sets show no sign of overfitting. Over the previous fast mode, Komla strong gains 3.78 points on the new held-out set and 4.12 on the previous one, against 3.59 on the development set. Over the same reference, the fast mode gains 0.49, 0.52 and 0.50.
+  The held-out sets show no sign of overfitting. Over the previous fast mode, Komla strong gains 3.78 points on the new held-out set and 4.12 on the previous one, against 3.59 on the development set. Over the same reference, the fast mode gains 0.50, 0.52 and 0.50.
 - *paq8px and progressive JPEGs.* paq8px has no model for progressive JPEGs (it saves only a few percent on them), so part of every tool's margin over paq8px on a set's total comes from its progressive files. The tables "Sequential and progressive files" split each set by frame type.
 - *Small and mid-size images.*
   - **Fixed cost per file:** the strong mode's larger model costs about 3 ms per process (the fast mode's about 1.5 ms), so on very small files it is relatively slower than the totals show.
   - **Parallelism:** a stripe holds about 65,000 blocks, so an image below about 2.8 megapixels (4:2:0) is coded by one thread, and mid-size images by fewer threads than cores.
 - *Scope.* The command line's third JPEG mode, Komla maximum (its default when no mode is given: an older context-mixing model, about twenty times slower than Komla strong), was not part of this evaluation. On the earlier test set it saved 24.11%, against 23.11% for Komla strong and 20.20% for Komla fast ([JPEG_REPORT.md](JPEG_REPORT.md)). The web app offers Komla fast (the default) and Komla strong; the timings here are of the command-line tool, not of the browser.
-- *Robustness.* The other tools are mature and have processed very large numbers of files; Komla's strong mode is new. Its safety net is the fast mode's: every file is fully re-encoded and compared during compression, and anything it cannot reproduce exactly is stored as it is (counted under "stored" below). A round trip therefore never fails, but such a file is not made smaller.
+- *Robustness.* The other tools are mature and have processed very large numbers of files; Komla's strong mode is new. Its safety net is the fast mode's: every file is fully re-encoded and compared during compression, and anything it cannot reproduce exactly is stored as it is (counted under "stored" below), so such a file is not made smaller. That check covers the JPEG re-encoding, not the model: the command line does not decode its own output (the web app does). The evaluated strong mode (1924419) wrote one file of the earlier test set (`screenshot_017108fc59.jpg`, a 4:2:0 progressive JPEG whose components' DC is coded in separate scans) in a form it could not restore: decompression stopped with a checksum error, it never returned wrong bytes. The decoder was fixed afterwards (e2b427b). The encoder is unchanged, so that file now restores, and every size in this report is the same with the shipped binary; no file of the three sets here was affected.
 - *Settings.* JPEG XL runs at its default effort (7) with `--lossless_jpeg=1`; higher efforts make it smaller and slower. Lepton (Dropbox) in single-threaded mode fails its own round-trip check on many progressive files (counted at the original size); its multi-threaded mode restores them. brunsli, packJPG and paq8px have no threads.
 - *Memory.* Peak memory is dominated by the largest images of a set, so it differs between sets with different maximum sizes.

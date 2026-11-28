@@ -41,19 +41,19 @@ export default function App() {
             Komla
           </a>
           <nav className="flex items-center gap-1 text-sm text-muted-foreground sm:gap-4">
-            <a className="rounded px-2 py-1 hover:text-foreground" href="#how">
+            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="#how">
               How it works
             </a>
-            <a className="rounded px-2 py-1 hover:text-foreground" href="#benchmark">
+            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="#benchmark">
               Benchmark
             </a>
-            <a className="rounded px-2 py-1 hover:text-foreground" href="#jpeg-benchmark">
+            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="#jpeg-benchmark">
               JPEG
             </a>
-            <a className="hidden rounded px-2 py-1 hover:text-foreground sm:inline" href="#cli">
+            <a className="hidden rounded px-2 py-1 whitespace-nowrap hover:text-foreground sm:inline" href="#cli">
               Command line
             </a>
-            <a className="rounded px-2 py-1 hover:text-foreground" href="https://github.com/paatai/Compress">
+            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="https://github.com/paatai/Compress">
               Source
             </a>
           </nav>
@@ -84,7 +84,7 @@ export default function App() {
           </div>
           <DropZone onFiles={add} />
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            <span>JPEG mode</span>
+            <span>JPEG model</span>
             <Tabs value={jpegMode} onValueChange={(v) => setJpegMode(v === 'strong' ? 'strong' : 'fast')}>
               <TabsList aria-label="JPEG model">
                 <TabsTrigger value="fast">Fast</TabsTrigger>
@@ -93,8 +93,8 @@ export default function App() {
             </Tabs>
             <span>
               {jpegMode === 'fast'
-                ? `Komla fast: the quicker model, ${komlaSaved('komla-fast').toFixed(2)}% smaller on the benchmark`
-                : `Komla strong: ${komlaSaved('komla-strong').toFixed(2)}% smaller on the benchmark, up to about twice the time`}
+                ? `Komla fast: the quicker model, ${komlaSaved('komla-fast').toFixed(2)}% smaller on the held-out JPEG benchmark`
+                : `Komla strong: ${komlaSaved('komla-strong').toFixed(2)}% smaller on the held-out JPEG benchmark, in about twice Komla fast's time (a little more in the browser)`}
             </span>
           </div>
           {jobs.length > 0 && (
@@ -107,7 +107,7 @@ export default function App() {
           {jobs.length === 0 && (
             <p className="text-center text-sm text-muted-foreground">
               Supports 8- and 16-bit grayscale, RGB and RGBA PNG (including palette PNGs), uncompressed BMP, and baseline and progressive JPEG. A 12-megapixel PNG
-              needs roughly half a minute on a recent laptop. A JPEG uses the model selected above, Komla fast or Komla strong; the file records which one, and restoring it
+              takes about 40 seconds to compress on an 8-core computer, and about as long again to verify. A JPEG uses the model selected above, Komla fast or Komla strong; the file records which one, and restoring it
               needs no choice. PNG and BMP have a single model. Each result shows the new size and the time taken.
             </p>
           )}
@@ -136,14 +136,14 @@ export default function App() {
               {'\n'}komla compress --strong photo.jpg{' '}
               <span className="text-muted-foreground"># Komla strong (this page's Strong)</span>
               {'\n'}komla compress photo.jpg{'          '}
-              <span className="text-muted-foreground"># maximum: a third, much slower mode</span>
+              <span className="text-muted-foreground"># Komla maximum: a third, much slower mode</span>
               {'\n'}komla decompress photo.jpg.komla{'   '}
               <span className="text-muted-foreground"># restores the original file; the mode is read from the file</span>
             </code>
           </pre>
           <p className="max-w-3xl text-sm text-muted-foreground">
             For JPEG the command line has three modes. <code>--fast</code> and <code>--strong</code> are Komla fast and Komla strong, the two models of this page and of
-            the benchmark above. Without a mode it uses <em>maximum</em>, an older context-mixing model that is about twenty times slower than Komla strong and not offered
+            the JPEG benchmark above. Without a mode it uses Komla maximum, an older context-mixing model that is about twenty times slower than Komla strong and not offered
             here: on an earlier test set of 80 JPEGs it saved 24.11%, against 23.11% for Komla strong and 20.20% for Komla fast; it was not part of the held-out benchmark.
             PNG and BMP have a single model, so <code>--fast</code> and <code>--strong</code> do not apply to them.
           </p>

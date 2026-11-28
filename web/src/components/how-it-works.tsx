@@ -30,7 +30,7 @@ const steps = [
   {
     icon: FileImage,
     title: 'Recompress JPEGs, byte for byte',
-    text: `A JPEG's Huffman-coded data is decoded back to its DCT coefficients. Komla fast and Komla strong are two models of those coefficients: Fast is the quicker one (${komlaSaved('komla-fast').toFixed(2)}% smaller on the held-out benchmark), Strong is larger and makes a smaller file (${komlaSaved('komla-strong').toFixed(2)}%) in up to about twice the time. The file records which model wrote it, so the decoder does not need to be told: it regenerates the original Huffman data, headers and metadata exactly.`,
+    text: `A JPEG's Huffman-coded data is decoded back to its DCT coefficients. Komla fast and Komla strong are two models of those coefficients: Fast is the quicker one (${komlaSaved('komla-fast').toFixed(2)}% smaller on the held-out benchmark), Strong is larger and makes a smaller file (${komlaSaved('komla-strong').toFixed(2)}%) in about twice Komla fast's time (a little more in the browser). The file records which model wrote it, so the decoder does not need to be told: it regenerates the original Huffman data, headers and metadata exactly.`,
   },
   {
     icon: Sigma,

@@ -113,6 +113,12 @@ def main():
         "[JPEG_SPEED_REPORT.md](JPEG_SPEED_REPORT.md), where their sizes, speeds and memory are "
         "measured against every tool. *Komla maximum* is the command line's default when no mode "
         "is given: a third, much slower context-mixing model, run on these two sets only.\n",
+        "Provenance: Komla maximum's sizes come from its single run in the first JPEG evaluation "
+        "(unchanged since); all three Komla modes were timed with the current binary. Komla fast "
+        "and Komla strong ran on these sets after their held-out evaluation, with the same encoder "
+        "and the later decoder fix (e2b427b): with the evaluated code, Komla strong could not "
+        "restore one test file (screenshot_017108fc59.jpg). The other tools' results and timings "
+        "come from the first JPEG evaluation.\n",
     ]
     for rows, title in [(test, "Test set (held out from all tuning)"), (dev, "Development set (used for tuning)")]:
         if not rows:
