@@ -3,7 +3,7 @@
 Komla's two lossless JPEG modes against the leading lossless JPEG recompressors on three sets of JPEG files, single-threaded and on all eight cores:
 
 - **Komla strong** (`komla compress --strong`, new in this round) puts this round's model in the fast mode's container. The model adds predicted signs and mantissas, adaptive edge and DC extrapolation, chroma from luma, averaged distributions with learned weights and activity contexts.
-- **Komla fast** (`komla compress --fast`) is the fast model, essentially as in the previous evaluation (slightly smaller headers).
+- **Komla fast** (`komla compress --fast`) is the fast model after one more round of model changes (commit 155790a, made before the new held-out set was drawn), with smaller headers: 0.50 points smaller than the previous evaluation's fast mode on all three sets, about two-thirds of it from the coefficient model.
 - **Komla fast (PR #2)**, the fast mode exactly as evaluated last time (commit 8430279), is included as the reference for the strong mode's budget: within about twice its time.
 
 ## Summary
@@ -34,7 +34,7 @@ Komla's two lossless JPEG modes against the leading lossless JPEG recompressors 
 - **Speed against the other tools:**
   - **One thread:** Komla strong is slower than JPEG XL, Lepton's Rust port and brunsli (11% to 49% slower). It is faster than packJPG and paq8px, and faster than or as fast as Dropbox's Lepton.
   - **Eight cores, held-out sets:** it is within 12% slower to 7% faster than Lepton's Rust port, and faster than the rest.
-- **Fast mode:** its speed is unchanged, and it now also beats packJPG, both Leptons, brunsli and JPEG XL on size on both held-out sets. Only paq8px is smaller, by 1.56 and 0.26 points.
+- **Fast mode:** about as fast as the previous fast mode (compression up to 6% slower, one-thread decompression the same, eight-thread decompression 9–14% faster), and it now also beats packJPG, both Leptons, brunsli and JPEG XL on size on both held-out sets. Only paq8px is smaller, by 1.56 and 0.26 points.
 
 **Win, tie and loss against the six other tools** (size, compression and decompression speed, memory for compression and decompression; 30 comparisons per thread setting):
 

@@ -211,8 +211,8 @@ memory within 5% count as ties; size differences are exact.
 **Was the size gain a breakthrough?**
 
 - **Against the practical recompressors: yes.** These are Lepton (both versions), packJPG,
-  brunsli and JPEG XL. On both held-out sets Komla strong's files are about 4.7% smaller in
-  total than the best of them (4.5–4.6% on baseline files, 5.1–5.5% on progressive ones).
+  brunsli and JPEG XL. On both held-out sets Komla strong's files are 4.7–4.8% smaller in
+  total than the best of them (4.4–4.6% on baseline files, 5.1–5.5% on progressive ones).
 - **Practical limits:** it stays within 1.7 to 1.9 times the previous fast mode's time on one
   core, and 1.5 to 1.8 times on eight. Its memory stays far below theirs on the held-out sets'
   large images.
@@ -224,8 +224,9 @@ memory within 5% count as ties; size differences are exact.
   Rust port and brunsli. With eight cores it decompresses 12% slower than Lepton's Rust port on
   the new held-out set, and on the development set's smaller images it loses more
   multi-threaded comparisons.
-- **Fast mode:** its speed is unchanged, and it now beats every tool but paq8px on size on both
-  held-out sets.
+- **Fast mode:** about as fast as before (compression up to 6% slower, one-thread decompression
+  the same, eight-thread decompression 9–14% faster), and it now beats every tool but paq8px on
+  size on both held-out sets.
 
 **Tuning risk:** the strong mode was tuned on the development set only. Over the previous fast
 mode it gains 3.6 points there and 3.8 and 4.1 on the two held-out sets, so there is no sign of

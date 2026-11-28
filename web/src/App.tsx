@@ -36,24 +36,25 @@ export default function App() {
     >
       <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <a href="#" className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <a href="#" className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight">
             <Logo />
             Komla
           </a>
-          <nav className="flex items-center gap-1 text-sm text-muted-foreground sm:gap-4">
-            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="#how">
+          {/* on narrow screens the links scroll inside the header rather than widen the page */}
+          <nav className="ml-2 flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm text-muted-foreground sm:gap-4">
+            <a className="shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:px-2" href="#how">
               How it works
             </a>
-            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="#benchmark">
-              Benchmark
+            <a className="shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:px-2" href="#benchmark">
+              PNG
             </a>
-            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="#jpeg-benchmark">
+            <a className="shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:px-2" href="#jpeg-benchmark">
               JPEG
             </a>
-            <a className="hidden rounded px-2 py-1 whitespace-nowrap hover:text-foreground sm:inline" href="#cli">
+            <a className="hidden shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:inline sm:px-2" href="#cli">
               Command line
             </a>
-            <a className="rounded px-2 py-1 whitespace-nowrap hover:text-foreground" href="https://github.com/paatai/Compress">
+            <a className="shrink-0 rounded px-1 py-1 whitespace-nowrap hover:text-foreground sm:px-2" href="https://github.com/paatai/Compress">
               Source
             </a>
           </nav>
@@ -94,7 +95,7 @@ export default function App() {
             <span>
               {jpegMode === 'fast'
                 ? `Komla fast: the quicker model, ${komlaSaved('komla-fast').toFixed(2)}% smaller on the held-out JPEG benchmark`
-                : `Komla strong: ${komlaSaved('komla-strong').toFixed(2)}% smaller on the held-out JPEG benchmark, in about twice Komla fast's time (a little more in the browser)`}
+                : `Komla strong: ${komlaSaved('komla-strong').toFixed(2)}% smaller on the held-out JPEG benchmark, in about twice Komla fast's time (more in the browser)`}
             </span>
           </div>
           {jobs.length > 0 && (
