@@ -4,6 +4,8 @@ Lossless JPEG recompression: every compressed file was decompressed again and co
 
 Komla has three JPEG modes. *Komla fast* (`--fast`) and *Komla strong* (`--strong`) are the two models of the web app and of the held-out evaluation in [JPEG_SPEED_REPORT.md](JPEG_SPEED_REPORT.md), where their sizes, speeds and memory are measured against every tool. *Komla maximum* is the command line's default when no mode is given: a third, much slower context-mixing model, run on these two sets only.
 
+Provenance: Komla maximum's sizes come from its single run in the first JPEG evaluation (unchanged since); all three Komla modes were timed with the current binary. Komla fast and Komla strong ran on these sets after their held-out evaluation, with the same encoder and the later decoder fix (e2b427b): with the evaluated code, Komla strong could not restore one test file (screenshot_017108fc59.jpg). The other tools' results and timings come from the first JPEG evaluation.
+
 ## Test set (held out from all tuning)
 
 | Codec | Kodak q50<br>12 files, 0.5 MB | Kodak q75<br>12 files, 0.8 MB | Kodak q90 4:4:4<br>12 files, 1.6 MB | Kodak q95 progressive<br>12 files, 1.9 MB | Camera photos<br>12 files, 52.2 MB | Progressive<br>8 files, 24.7 MB | Grayscale<br>6 files, 5.2 MB | Screenshots<br>6 files, 2.3 MB | **Total** | Output bytes | Failed files |

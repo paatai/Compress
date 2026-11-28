@@ -40,9 +40,9 @@ function Summary() {
       </div>
       <p className="max-w-3xl text-sm text-muted-foreground">
         The best other tool here apart from paq8px, {practical.label}, makes these files {pct(practical.saved.total)} smaller. paq8px makes them {pct(paq.saved.total)} smaller,
-        roughly {slower} times slower than Komla strong; it has no model for progressive JPEGs (it saves {pct(paq.saved.progressive)} on them), and on the{' '}
-        {jpegBench.frames.sequential} sequential (baseline) files it is ahead of both Komla models: {pct(paq.saved.sequential)} against {pct(s.saved.sequential)} for Komla strong and{' '}
-        {pct(f.saved.sequential)} for Komla fast.
+        roughly {slower} times slower than Komla strong; it has no model for progressive JPEGs (it saves {pct(paq.saved.frame_progressive)} on them), and on the{' '}
+        {jpegBench.frames.sequential} sequential (baseline) files it is ahead of both Komla models: {pct(paq.saved.frame_sequential)} against {pct(s.saved.frame_sequential)} for Komla
+        strong and {pct(f.saved.frame_sequential)} for Komla fast.
       </p>
     </div>
   )
@@ -105,7 +105,7 @@ function GroupTable() {
       </div>
       <p className="text-xs text-muted-foreground">
         One thread. Points of savings; the best other tool in each column is in bold, and the last two rows give each Komla model's difference to it. Dropbox's Lepton
-        refuses {jpegBench.codecs.find((c) => c.id === 'lepton')?.fails} files in its single-threaded mode (mostly progressive ones); with all threads it refuses{' '}
+        refuses {jpegBench.codecs.find((c) => c.id === 'lepton')?.fails} files in its single-threaded mode (all of them progressive JPEGs); with all threads it refuses{' '}
         {speed.rows.find((r) => r.id === 'lepton' && r.threads === 'mt')?.fails} and saves {pct(speed.rows.find((r) => r.id === 'lepton' && r.threads === 'mt')?.saved ?? 0)}.
       </p>
     </div>
@@ -136,7 +136,7 @@ function FrameTable() {
             {jpegBench.codecs.map((codec) => (
               <tr key={codec.id} className={cn('border-t', codec.komla && 'bg-emerald-500/5 font-semibold')}>
                 <td className="px-3 py-2.5 whitespace-nowrap">{codec.label}</td>
-                {['sequential', 'progressive', 'total'].map((c) => (
+                {['frame_sequential', 'frame_progressive', 'total'].map((c) => (
                   <td key={c} className={cn('px-3 py-2.5 text-right tabular-nums', !codec.komla && codec.saved[c] === best(c) && 'font-semibold')}>
                     {pct(codec.saved[c])}
                   </td>
@@ -161,7 +161,8 @@ function SpeedTable() {
       <h3 className="text-lg font-semibold tracking-tight">Size, speed and memory</h3>
       <p className="max-w-3xl text-sm text-muted-foreground">
         Every tool one process at a time on the same machine, all tools on a file before the next, fastest of three runs. Speed is megabytes of JPEG per second for the
-        whole process; memory is the largest peak of any file. Tools without threads repeat their single-threaded figures.
+        whole process; memory is the largest peak of any file. These are timings of the command-line tools (native code), not of this page, where
+        WebAssembly is slower. Tools without threads repeat their single-threaded figures.
       </p>
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full min-w-[48rem] text-sm">
@@ -221,8 +222,8 @@ export function JpegBenchmark() {
         <p className="max-w-3xl text-muted-foreground">
           How much smaller than the original JPEG files (higher is better), with Komla's two JPEG models, Komla fast (the default here) and Komla strong, against the
           leading lossless JPEG recompressors. The {jpegBench.files} JPEGs ({(jpegBench.bytes / 1e6).toFixed(1)} MB: camera originals, edited photos, progressive,
-          black-and-white, scans, screenshots and small web images from Wikimedia Commons) were drawn at random and frozen before this version's models were developed,
-          and Komla ran on them once, after its code was frozen. Every output was decompressed again and compared with the original file byte for byte; a file a tool
+          black-and-white, scans, screenshots and small web images from Wikimedia Commons) were drawn at random and frozen before Komla strong was developed (Komla
+          fast's model is older but was never tuned on them), and Komla ran on them once, after its code was frozen. Every output was decompressed again and compared with the original file byte for byte; a file a tool
           rejects counts at its original size.
         </p>
       </div>
@@ -232,7 +233,7 @@ export function JpegBenchmark() {
       <SpeedTable />
       <p className="max-w-3xl text-xs text-muted-foreground">
         All tables, the development set and the previous held-out set: <a className="underline underline-offset-2 hover:text-foreground" href={REPORT}>JPEG_SPEED_REPORT.md</a>.
-        The command line also has a third JPEG mode, maximum (its default when no mode is given): a much slower context-mixing model that this page does not offer and
+        The command line also has a third JPEG mode, Komla maximum (its default when no mode is given): a much slower context-mixing model that this page does not offer and
         that was not part of this evaluation. On an earlier test set of 80 JPEGs it saved 24.11%, against 23.11% for Komla strong and 20.20% for Komla fast (
         <a className="underline underline-offset-2 hover:text-foreground" href={EARLIER}>JPEG_REPORT.md</a>).
       </p>

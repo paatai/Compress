@@ -109,14 +109,14 @@ def main():
         data = {
             "categories": [{"id": c, "label": CATS[c], "images": info[c][0], "megapixels": info[c][1] / 1e6} for c in cats],
             "codecs": [
-                {"id": cid, "label": label, "bpp": {c: round(table[cid][c], 4) for c in cats + ["total"]}, **({"komla": True} if cid == "komla" else {})}
+                {"id": cid, "label": label, "bpp": {c: round(table[cid][c], 6) for c in cats + ["total"]}, **({"komla": True} if cid == "komla" else {})}
                 for cid, label, _ in CODECS
                 if cid in table and cid not in ("rar", "7z", "qoi", "png-oxipng")
             ],
             "notes": [
                 "Test set: the 24 Kodak images, DIV2K validation images 0801-0810, and 24 screenshots and graphics selected deterministically from Wikimedia Commons; a disjoint development set was used for tuning.",
                 "ZIP and xz compress an uncompressed BMP of the same pixels. Baselines: libjxl 0.13.0, libwebp 1.6.0, libavif 1.4.2 (aom 3.14.1), FLIF 0.4, zopflipng 1.0.3, Info-ZIP 3.0, XZ Utils 5.4.5. RAR, 7-Zip, QOI and oxipng results are in the README.",
-                "Komla decodes at about the same speed as it encodes (roughly 0.15 megapixels per second per core), much slower than the other image formats.",
+                "Komla decodes at about the same speed as it encodes (about 0.14 megapixels per second per core), much slower than the other image formats.",
             ],
         }
         with open(os.path.join(ROOT, "web", "src", "data", "benchmark.json"), "w") as f:
