@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import type { Job } from '@/hooks/use-jobs'
 import { describeChannels, describeJpeg, download, formatBpp, formatBytes, formatSeconds, jpegName, stripExt } from '@/lib/format'
-import { JPEG_MODE_FAST, JPEG_MODE_RECOMPRESSED } from '@/lib/protocol'
+import { JPEG_MODE_FAST, JPEG_MODE_RECOMPRESSED, JPEG_MODE_STRONG } from '@/lib/protocol'
 import { SizeTable, type SizeRow } from './size-table'
 
 function modeLabel(mode: number, paletteSize: number) {
@@ -46,6 +46,8 @@ export function JobCard({
   const komlaBytes = job.kind === 'compress' ? job.komla?.length : job.inputBytes
   const srcLabel = job.kind === 'compress' ? (/\.bmp$/i.test(job.name) ? 'Original BMP file' : 'Original PNG file') : 'PNG (written here)'
   const what = isJpeg ? 'the original JPEG file' : 'every pixel'
+  const jpegModel =
+    jinfo?.mode === JPEG_MODE_STRONG ? 'Strong' : jinfo?.mode === JPEG_MODE_FAST ? 'Fast' : jinfo?.mode === JPEG_MODE_RECOMPRESSED ? 'Maximum' : ''
 
   const rows: SizeRow[] = []
   if (isJpeg) {
@@ -59,11 +61,18 @@ export function JobCard({
   } else if (job.png) {
     rows.push({ label: 'PNG', detail: 'restored file (fast deflate)', measure: { state: 'done', bytes: job.png.length } })
   }
-  if (komlaBytes) rows.push({ label: 'Komla', detail: '.komla file', measure: job.komla || job.kind === 'decompress' ? { state: 'done', bytes: komlaBytes } : { state: 'running' }, highlight: true })
+  if (komlaBytes) {
+    const timing =
+      job.seconds !== undefined
+        ? `compressed in ${formatSeconds(job.seconds)}${job.verifySeconds !== undefined ? `, checked in ${formatSeconds(job.verifySeconds)}` : ''}`
+        : ''
+    const detail = isJpeg && jpegModel ? [jpegModel + ' mode', timing].filter(Boolean).join(' · ') : '.komla file'
+    rows.push({ label: 'Komla', detail, measure: job.komla || job.kind === 'decompress' ? { state: 'done', bytes: komlaBytes } : { state: 'running' }, highlight: true })
+  }
 
   const canCompare = !isJpeg && job.kind === 'compress' && (job.status === 'done' || job.status === 'verifying') && !!job.samples && job.webp.state === 'idle'
   const restored = isJpeg ? job.jpeg : job.png
-  const recompressed = !!jinfo && (jinfo.mode === JPEG_MODE_RECOMPRESSED || jinfo.mode === JPEG_MODE_FAST)
+  const recompressed = !!jinfo && (jinfo.mode === JPEG_MODE_RECOMPRESSED || jinfo.mode === JPEG_MODE_FAST || jinfo.mode === JPEG_MODE_STRONG)
   const stored = isJpeg && jinfo && !recompressed
 
   return (
@@ -95,8 +104,8 @@ export function JobCard({
                     {jinfo.width} × {jinfo.height} px
                   </div>
                   <div>{describeJpeg(jinfo)}</div>
-                  <div>Mode: lossless JPEG recompression{jinfo.mode === JPEG_MODE_FAST ? ', fast' : ', maximum compression'}</div>
-                  {jinfo.stripes > 1 && <div>{jinfo.stripes} stripes{jinfo.mode === JPEG_MODE_FAST ? '' : ' coded in parallel'}</div>}
+                  <div>Mode: {jpegModel || 'lossless JPEG'}</div>
+                  {jinfo.stripes > 1 && <div>{jinfo.stripes} stripes</div>}
                 </>
               ) : (
                 <div>Mode: stored as is</div>
@@ -114,6 +123,7 @@ export function JobCard({
                 </h3>
                 <Badge variant="secondary">{job.kind === 'compress' ? 'Compress' : 'Restore'}</Badge>
                 {isJpeg && <Badge variant="outline">JPEG</Badge>}
+                {jpegModel && <Badge variant="outline">{jpegModel}</Badge>}
               </div>
               <p className="text-sm text-muted-foreground">
                 {formatBytes(job.inputBytes)}

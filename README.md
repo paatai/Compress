@@ -38,7 +38,9 @@ Details, the previous held-out set and the development set:
 It comes as
 
 - a **web app** that runs entirely in the browser (the codec is compiled to WebAssembly;
-  images never leave your computer): **https://paatai.github.io/Compress/**, and
+  images never leave your computer): **https://paatai.github.io/Compress/**. For a JPEG it
+  offers Fast and Strong. Fast is the default. The file records the model, so restoring it
+  does not ask which one was used.
 - a **command-line tool** (Rust) for macOS and Linux. Files are interchangeable.
 
 ## Results: lossless images (PNG, BMP)

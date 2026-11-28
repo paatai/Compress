@@ -17,8 +17,8 @@ export interface JpegInfo {
   height: number
   components: number
   progressive: boolean
-  /** 0 stored as is, 1 stored with the byte model, 2 recompressed, 3 recompressed in the fast
-   * mode, 4 stored with the fast byte model */
+  /** 0 stored as is, 1 stored with the byte model, 2 recompressed (older maximum mode),
+   * 3 fast mode, 4 stored with the byte model, 5 strong mode */
   mode: number
   stripes: number
   /** chroma subsampling, e.g. "4:2:0" or "gray" */
@@ -30,6 +30,7 @@ export interface JpegInfo {
 export const JPEG_MODE_RECOMPRESSED = 2
 export const JPEG_MODE_FAST = 3
 export const JPEG_MODE_FAST_STORED = 4
+export const JPEG_MODE_STRONG = 5
 
 export type WorkerRequest =
   | { op: 'prepare'; file: ArrayBuffer }
@@ -44,6 +45,7 @@ export type WorkerRequest =
   | { op: 'jpegDecodeStripe'; blob: Uint8Array; data: Uint8Array; k: number }
   | { op: 'jpegFinish'; file: Uint8Array; coefs: Uint8Array }
   | { op: 'jpegCompressFast'; file: ArrayBuffer }
+  | { op: 'jpegCompressStrong'; file: ArrayBuffer }
   | { op: 'jpegDecompress'; file: Uint8Array }
 
 export interface JpegPrepared {

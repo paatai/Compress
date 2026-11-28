@@ -203,8 +203,10 @@ async function handle(req: WorkerRequest): Promise<{ result: unknown; transfer: 
       const j = call(k, 'komla_jpeg_finish', [req.file, req.coefs])
       return { result: j, transfer: [j.buffer] }
     }
-    case 'jpegCompressFast': {
-      const r = call(k, 'komla_jpeg_compress_fast', [new Uint8Array(req.file)])
+    case 'jpegCompressFast':
+    case 'jpegCompressStrong': {
+      const fn = req.op === 'jpegCompressStrong' ? 'komla_jpeg_compress_strong' : 'komla_jpeg_compress_fast'
+      const r = call(k, fn, [new Uint8Array(req.file)])
       const [info, start] = readJpegInfo(r, 0)
       const komla = r.slice(start)
       return { result: { info, komla }, transfer: [komla.buffer] }

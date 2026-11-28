@@ -21,8 +21,8 @@ function Logo() {
 
 export default function App() {
   const { jobs, addFiles, compareFormats, checkOriginal, remove } = useJobs()
-  const [jpegMode, setJpegMode] = useState<'fast' | 'max'>('fast')
-  const add = (files: FileList | File[]) => addFiles(files, jpegMode === 'fast')
+  const [jpegMode, setJpegMode] = useState<'fast' | 'strong'>('fast')
+  const add = (files: FileList | File[]) => addFiles(files, jpegMode)
 
   return (
     <div
@@ -83,16 +83,16 @@ export default function App() {
           <DropZone onFiles={add} />
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
             <span>JPEG mode</span>
-            <Tabs value={jpegMode} onValueChange={(v) => setJpegMode(v === 'max' ? 'max' : 'fast')}>
-              <TabsList>
+            <Tabs value={jpegMode} onValueChange={(v) => setJpegMode(v === 'strong' ? 'strong' : 'fast')}>
+              <TabsList aria-label="JPEG model">
                 <TabsTrigger value="fast">Fast</TabsTrigger>
-                <TabsTrigger value="max">Maximum compression</TabsTrigger>
+                <TabsTrigger value="strong">Strong</TabsTrigger>
               </TabsList>
             </Tabs>
             <span>
               {jpegMode === 'fast'
-                ? 'about a fifth smaller, a 12-megapixel photo in about a second'
-                : 'about a quarter smaller, a 12-megapixel photo in ten to twenty seconds'}
+                ? 'the quicker model, about a fifth smaller'
+                : 'the strongest model, about a quarter smaller'}
             </span>
           </div>
           {jobs.length > 0 && (
@@ -105,7 +105,7 @@ export default function App() {
           {jobs.length === 0 && (
             <p className="text-center text-sm text-muted-foreground">
               Supports 8- and 16-bit grayscale, RGB and RGBA PNG (including palette PNGs), uncompressed BMP, and baseline and progressive JPEG. A 12-megapixel PNG
-              needs roughly half a minute on a recent laptop; a 12-megapixel JPEG about a second in the fast mode, ten to twenty seconds at maximum compression.
+              needs roughly half a minute on a recent laptop. A JPEG uses the Fast or Strong model selected above; the file records which one, and restoring it needs no choice. Each result shows the new size and the time taken.
             </p>
           )}
         </section>
@@ -128,10 +128,12 @@ export default function App() {
               {'\n'}komla decompress photo.png.komla{'   '}
               <span className="text-muted-foreground"># restores photo.png, checks the CRC</span>
               {'\n'}komla info photo.png.komla{'\n\n'}
-              komla compress photo.jpg{'           '}
-              <span className="text-muted-foreground"># writes photo.jpg.komla</span>
+              komla compress --fast photo.jpg{'   '}
+              <span className="text-muted-foreground"># quicker JPEG model</span>
+              {'\n'}komla compress --strong photo.jpg{' '}
+              <span className="text-muted-foreground"># strongest JPEG model</span>
               {'\n'}komla decompress photo.jpg.komla{'   '}
-              <span className="text-muted-foreground"># restores the original photo.jpg, byte for byte</span>
+              <span className="text-muted-foreground"># restores the original file; the mode is read from the file</span>
             </code>
           </pre>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

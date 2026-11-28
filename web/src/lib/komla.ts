@@ -1,4 +1,4 @@
-import { JPEG_MODE_FAST, JPEG_MODE_FAST_STORED, JPEG_MODE_RECOMPRESSED, type ImageInfo, type JpegInfo, type JpegParsed, type JpegPrepared, type ParsedFile, type Prepared, type WorkerRequest } from './protocol'
+import { JPEG_MODE_RECOMPRESSED, type ImageInfo, type JpegInfo, type JpegParsed, type ParsedFile, type Prepared, type WorkerRequest } from './protocol'
 
 type Pending = {
   resolve: (v: unknown) => void
@@ -221,29 +221,16 @@ export interface JpegCompressResult {
   seconds: number
 }
 
-/** Recompresses a JPEG: in the fast mode in one worker, otherwise with stripes coded in
- * parallel workers. */
-export async function compressJpeg(file: ArrayBuffer, onProgress: (p: Progress) => void, fast = false): Promise<JpegCompressResult> {
+export type JpegCodec = 'fast' | 'strong'
+
+/** Recompresses a JPEG in the fast or strong model. The file records the model, so
+ * decompression does not need to be told which one was used. */
+export async function compressJpeg(file: ArrayBuffer, onProgress: (p: Progress) => void, mode: JpegCodec = 'fast'): Promise<JpegCompressResult> {
   const t0 = performance.now()
-  if (fast) {
-    onProgress({ stage: 'Compressing', fraction: 0 })
-    const r = await pool.run<{ info: JpegInfo; komla: Uint8Array }>({ op: 'jpegCompressFast', file }, [file])
-    return { komla: r.komla, info: r.info, seconds: (performance.now() - t0) / 1000 }
-  }
-  onProgress({ stage: 'Reading JPEG', fraction: 0 })
-  const prep = await pool.run<JpegPrepared>({ op: 'jpegPrepare', file }, [file])
-  if (prep.info.mode !== JPEG_MODE_RECOMPRESSED) {
-    return { komla: prep.header, info: prep.info, seconds: (performance.now() - t0) / 1000 }
-  }
-  const progress = weightedProgress(
-    prep.stripes.map((s) => s.length),
-    'Compressing',
-    onProgress,
-  )
-  const streams = await Promise.all(
-    prep.stripes.map((coefs, k) => pool.run<Uint8Array>({ op: 'jpegEncodeStripe', blob: prep.blob, coefs, k }, [coefs.buffer], progress(k))),
-  )
-  return { komla: assemble(prep.header, streams), info: prep.info, seconds: (performance.now() - t0) / 1000 }
+  onProgress({ stage: mode === 'strong' ? 'Compressing (strong)' : 'Compressing (fast)', fraction: 0 })
+  const op = mode === 'strong' ? 'jpegCompressStrong' : 'jpegCompressFast'
+  const r = await pool.run<{ info: JpegInfo; komla: Uint8Array }>({ op, file }, [file])
+  return { komla: r.komla, info: r.info, seconds: (performance.now() - t0) / 1000 }
 }
 
 export interface JpegDecompressResult {
@@ -252,12 +239,14 @@ export interface JpegDecompressResult {
   seconds: number
 }
 
-/** Restores the original JPEG file from a .komla file (checked against its CRC-32). */
+/** Restores the original JPEG. The container's mode byte selects fast, strong, or an older file. */
 export async function decompressJpeg(komla: Uint8Array, onProgress: (p: Progress) => void, stage = 'Restoring JPEG'): Promise<JpegDecompressResult> {
   const t0 = performance.now()
+  onProgress({ stage, fraction: 0 })
   const parsed = await pool.run<JpegParsed>({ op: 'jpegParse', file: komla })
-  if (parsed.info.mode === JPEG_MODE_FAST || parsed.info.mode === JPEG_MODE_FAST_STORED) {
-    onProgress({ stage, fraction: 0 })
+  // Fast (3), strong (5) and stored files are restored whole; the mode byte picks the model.
+  // The older maximum mode (2) is still restored stripe by stripe.
+  if (parsed.info.mode !== JPEG_MODE_RECOMPRESSED || parsed.stripes.length === 0) {
     const jpeg = await pool.run<Uint8Array>({ op: 'jpegDecompress', file: komla })
     return { jpeg, info: parsed.info, seconds: (performance.now() - t0) / 1000 }
   }

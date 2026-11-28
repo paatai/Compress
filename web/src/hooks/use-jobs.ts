@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { jxlSize, toRgba, webpSize, zipSize } from '@/lib/baselines'
-import { compress, compressJpeg, decompress, decompressJpeg, isKomlaJpeg, readImage, sha256 } from '@/lib/komla'
+import { compress, compressJpeg, decompress, decompressJpeg, isKomlaJpeg, readImage, sha256, type JpegCodec } from '@/lib/komla'
 import type { ImageInfo, JpegInfo } from '@/lib/protocol'
 
 export type Measure = { state: 'idle' } | { state: 'running' } | { state: 'done'; bytes: number; note?: string } | { state: 'error'; message: string }
@@ -89,12 +89,12 @@ export function useJobs() {
   )
 
   const runCompressJpeg = useCallback(
-    async (id: number, file: File, fast: boolean) => {
+    async (id: number, file: File, mode: JpegCodec) => {
       try {
         const buf = await file.arrayBuffer()
         const original = new Uint8Array(buf.slice(0))
         const originalHash = await sha256(original)
-        const res = await compressJpeg(buf, (p) => update(id, { stage: p.stage, fraction: p.fraction }), fast)
+        const res = await compressJpeg(buf, (p) => update(id, { stage: p.stage, fraction: p.fraction }), mode)
         update(id, {
           status: 'verifying',
           jpegInfo: res.info,
@@ -169,9 +169,9 @@ export function useJobs() {
     [update],
   )
 
-  /** `fastJpeg`: recompress JPEGs in the fast mode instead of for maximum compression. */
+  /** `jpegMode`: which JPEG model to use. Fast is the default. */
   const addFiles = useCallback(
-    (files: FileList | File[], fastJpeg = true) => {
+    (files: FileList | File[], jpegMode: JpegCodec = 'fast') => {
       const list = Array.from(files)
       const created: Job[] = []
       for (const file of list) {
@@ -197,7 +197,7 @@ export function useJobs() {
       setJobs((js) => [...created.slice().reverse(), ...js])
       created.forEach((job, i) => {
         if (job.kind === 'decompress') void runDecompress(job.id, list[i])
-        else if (job.format === 'jpeg') void runCompressJpeg(job.id, list[i], fastJpeg)
+        else if (job.format === 'jpeg') void runCompressJpeg(job.id, list[i], jpegMode)
         else void runCompress(job.id, list[i])
       })
     },
