@@ -39,8 +39,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      # the WebAssembly bindings import functions from the page, which a native Windows test
+      # binary cannot link
       - name: Unit and round-trip tests
-        run: cargo test --release
+        run: cargo test --release --workspace --exclude komla-wasm
       - name: Command-line round trips
         run: |
           cargo build --release -p komla-cli
