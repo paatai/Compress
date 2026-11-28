@@ -56,8 +56,8 @@ CODECS = {
         "mt": ([KOMLA, "compress", "--fast", "in.jpg", "-o", "out.komla"], "out.komla", [KOMLA, "decompress", "out.komla", "-o", "dec.jpg"], {}),
     },
     "komla": {
-        "1t": ([KOMLA, "compress", "in.jpg", "-o", "out.komla"], "out.komla", [KOMLA, "decompress", "out.komla", "-o", "dec.jpg"], {"KOMLA_THREADS": "1"}),
-        "mt": ([KOMLA, "compress", "in.jpg", "-o", "out.komla"], "out.komla", [KOMLA, "decompress", "out.komla", "-o", "dec.jpg"], {}),
+        "1t": ([KOMLA, "compress", "--maximum", "in.jpg", "-o", "out.komla"], "out.komla", [KOMLA, "decompress", "out.komla", "-o", "dec.jpg"], {"KOMLA_THREADS": "1"}),
+        "mt": ([KOMLA, "compress", "--maximum", "in.jpg", "-o", "out.komla"], "out.komla", [KOMLA, "decompress", "out.komla", "-o", "dec.jpg"], {}),
     },
     "jxl": {
         "1t": ([t("cjxl"), "--lossless_jpeg=1", "--num_threads=0", "--quiet", "in.jpg", "out.jxl"], "out.jxl", [t("djxl"), "--num_threads=0", "--quiet", "out.jxl", "dec.jpg"], {}),

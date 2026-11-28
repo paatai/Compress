@@ -16,7 +16,7 @@ CODECS = [
     ("komla-strong", "Komla strong"),
     ("komla-fast", "Komla fast"),
     ("komla-pr2", "Komla fast (PR #2)"),
-    ("komla", "Komla (maximum)"),
+    ("komla", "Komla maximum"),
     ("jxl", "JPEG XL"),
     ("lepton", "Lepton (Dropbox)"),
     ("lepton-rust", "Lepton (Rust port)"),
@@ -40,7 +40,7 @@ GROUP_LABEL = {
     "photo": "Edited photos", "scan": "Scans, paintings, maps", "web": "Small web images",
 }
 TOOLS = [
-    ("Komla strong", "this repository: `komla compress --strong`, `komla decompress`; `KOMLA_THREADS=1` for one thread, else all cores"),
+    ("Komla strong", "this repository: `komla compress --strong` (the command line's default JPEG mode), `komla decompress`; `KOMLA_THREADS=1` for one thread, else all cores"),
     ("Komla fast", "this repository: `komla compress --fast`, `komla decompress` (same thread settings)"),
     ("Komla fast (PR #2)", "the fast mode as of the previous evaluation (commit 8430279), the reference for the strong mode's speed budget (same commands)"),
     ("JPEG XL", "libjxl 0.13.0: `cjxl --lossless_jpeg=1` at its default effort (7), `djxl`; `--num_threads=0` for one thread, else its default"),

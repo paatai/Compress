@@ -233,7 +233,7 @@ export function JpegBenchmark() {
       <SpeedTable />
       <p className="max-w-3xl text-xs text-muted-foreground">
         All tables, the development set and the previous held-out set: <a className="underline underline-offset-2 hover:text-foreground" href={REPORT}>JPEG_SPEED_REPORT.md</a>.
-        The command line also has a third JPEG mode, Komla maximum (its default when no mode is given): a much slower context-mixing model that this page does not offer and
+        The command line, whose default is Komla strong, also has a third JPEG mode, Komla maximum (<code>--maximum</code>): a much slower context-mixing model that this page does not offer and
         that was not part of this evaluation. On an earlier test set of 80 JPEGs it saved 24.11%, against 23.11% for Komla strong and 20.20% for Komla fast (
         <a className="underline underline-offset-2 hover:text-foreground" href={EARLIER}>JPEG_REPORT.md</a>).
       </p>

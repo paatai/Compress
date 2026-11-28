@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # usage: roundtrip.sh <komla binary> [command prefix, e.g. "arch -x86_64"]
-# Bit-exact round trips with a release binary: every test JPEG in the fast, strong and maximum
-# modes, restored with one thread and with four, and a generated PNG (pixels compared).
+# Bit-exact round trips with a release binary: every test JPEG without a mode flag (which must
+# give Komla strong) and with --strong, --fast and --maximum, restored with one thread and with
+# four, and a generated PNG (pixels compared).
 set -euo pipefail
 bin=$1
 pre=${2:-}
@@ -12,14 +13,20 @@ run() { $pre "$bin" "$@"; }
 run --version
 n=0
 for f in "$here"/codec/tests/data/*.jpg; do
-  for mode in --fast --strong --max; do
-    flag=$mode
-    [ "$mode" = --max ] && flag=
+  # flag:container mode byte (5 Komla strong, 3 Komla fast, 2 Komla maximum)
+  for spec in default:5 --strong:5 --fast:3 --maximum:2; do
+    flag=${spec%%:*}
+    [ "$flag" = default ] && flag=
     run compress $flag "$f" -o "$tmp/x.komla" >/dev/null
+    mode=$(od -An -tu1 -j6 -N1 "$tmp/x.komla" | tr -d ' ')
+    if [ "$mode" != "${spec##*:}" ]; then
+      echo "WRONG MODE: $(basename "$f") ${spec%%:*} wrote mode $mode"
+      exit 1
+    fi
     for t in 1 4; do
       KOMLA_THREADS=$t run decompress "$tmp/x.komla" -o "$tmp/x.jpg" >/dev/null
       if ! cmp -s "$f" "$tmp/x.jpg"; then
-        echo "MISMATCH: $(basename "$f") $mode, $t threads"
+        echo "MISMATCH: $(basename "$f") ${spec%%:*}, $t threads"
         exit 1
       fi
       n=$((n + 1))
@@ -44,4 +51,4 @@ if [ "$hashes" -ne 1 ]; then
   echo "MISMATCH: PNG pixels differ"
   exit 1
 fi
-echo "round trips OK: $n JPEG restores (fast, strong and maximum modes; 1 and 4 threads) and a PNG"
+echo "round trips OK: $n JPEG restores (default = Komla strong, --strong, --fast and --maximum; 1 and 4 threads) and a PNG"

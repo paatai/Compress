@@ -2,7 +2,7 @@
 
 Lossless JPEG recompression: every compressed file was decompressed again and compared with the original JPEG file byte for byte (SHA-256). Numbers are how much smaller the output is than the original JPEG files; a codec that rejects a file or does not restore it exactly is counted at the original size and listed under failed files.
 
-Komla has three JPEG modes. *Komla fast* (`--fast`) and *Komla strong* (`--strong`) are the two models of the web app and of the held-out evaluation in [JPEG_SPEED_REPORT.md](JPEG_SPEED_REPORT.md), where their sizes, speeds and memory are measured against every tool. *Komla maximum* is the command line's default when no mode is given: a third, much slower context-mixing model, run on these two sets only.
+Komla has three JPEG modes. *Komla fast* (`--fast`) and *Komla strong* (`--strong`) are the two models of the web app and of the held-out evaluation in [JPEG_SPEED_REPORT.md](JPEG_SPEED_REPORT.md), where their sizes, speeds and memory are measured against every tool; Komla strong is the command line's default. *Komla maximum* (`--maximum`) is a third, older and much slower context-mixing model, run on these two sets only.
 
 Provenance: Komla maximum's sizes come from its single run in the first JPEG evaluation (unchanged since); all three Komla modes were timed with the current binary. Komla fast and Komla strong ran on these sets after their held-out evaluation, with the same encoder and the later decoder fix (e2b427b): with the evaluated code, Komla strong could not restore one test file (screenshot_017108fc59.jpg). The other tools' results and timings come from the first JPEG evaluation.
 
@@ -76,6 +76,6 @@ Speed (one file per core, several files in parallel on an 8-core machine; MB of 
 | Lepton (Rust port) | microsoft/lepton_jpeg_rust 0.5.9: lepton_jpeg_util --threads 1 |
 | packJPG | packJPG 2.5n |
 | paq8px | paq8px v217: paq8px -8 |
-| Komla maximum | this repository: komla compress (the command line's default JPEG mode) |
-| Komla strong | this repository: komla compress --strong |
+| Komla maximum | this repository: komla compress --maximum |
+| Komla strong | this repository: komla compress --strong (the command line's default JPEG mode) |
 | Komla fast | this repository: komla compress --fast |

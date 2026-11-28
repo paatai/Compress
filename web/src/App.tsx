@@ -131,21 +131,22 @@ export default function App() {
               {'\n'}komla decompress photo.png.komla{'   '}
               <span className="text-muted-foreground"># restores photo.png, checks the CRC</span>
               {'\n'}komla info photo.png.komla{'\n\n'}
-              komla compress --fast photo.jpg{'   '}
+              komla compress photo.jpg{'           '}
+              <span className="text-muted-foreground"># Komla strong, the default (this page's Strong)</span>
+              {'\n'}komla compress --fast photo.jpg{'    '}
               <span className="text-muted-foreground"># Komla fast (this page's Fast)</span>
-              {'\n'}komla compress --strong photo.jpg{' '}
-              <span className="text-muted-foreground"># Komla strong (this page's Strong)</span>
-              {'\n'}komla compress photo.jpg{'          '}
-              <span className="text-muted-foreground"># Komla maximum: a third, much slower mode</span>
-              {'\n'}komla decompress photo.jpg.komla{'   '}
+              {'\n'}komla compress --maximum photo.jpg{' '}
+              <span className="text-muted-foreground"># Komla maximum: an older, much slower third mode</span>
+              {'\n'}komla decompress photo.jpg.komla{'    '}
               <span className="text-muted-foreground"># restores the original file; the mode is read from the file</span>
             </code>
           </pre>
           <p className="max-w-3xl text-sm text-muted-foreground">
-            For JPEG the command line has three modes. <code>--fast</code> and <code>--strong</code> are Komla fast and Komla strong, the two models of this page and of
-            the JPEG benchmark above. Without a mode it uses Komla maximum, an older context-mixing model that is about twenty times slower than Komla strong and not offered
-            here: on an earlier test set of 80 JPEGs it saved 24.11%, against 23.11% for Komla strong and 20.20% for Komla fast; it was not part of the held-out benchmark.
-            PNG and BMP have a single model, so <code>--fast</code> and <code>--strong</code> do not apply to them.
+            For JPEG the command line has three modes. Komla strong (the default, or <code>--strong</code>) and Komla fast (<code>--fast</code>) are the two models of this
+            page and of the JPEG benchmark above; the command line defaults to Komla strong, this page to Komla fast. <code>--maximum</code> selects Komla maximum, an older
+            context-mixing model that is about twenty times slower than Komla strong and not offered here: on an earlier test set of 80 JPEGs it saved 24.11%, against
+            23.11% for Komla strong and 20.20% for Komla fast; it was not part of the held-out benchmark. PNG and BMP have a single model, so the JPEG modes do not apply to
+            them.
           </p>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Terminal className="size-4" /> See the README for build instructions, the full benchmark and how to reproduce it.

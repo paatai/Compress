@@ -2,10 +2,12 @@ Komla is a lossless image compressor and a lossless JPEG recompressor. A `.komla
 the exact pixels of a PNG or BMP, or the exact original JPEG file, byte for byte; every
 `.komla` file carries a checksum that is verified on restore.
 
-**JPEG: two models.** Results on a held-out set of 66 JPEGs (317.5 MB), drawn at random,
-frozen before development and run once after the code was frozen:
+**JPEG: two models.** Komla strong is the command line's default, and Komla fast (`--fast`)
+is the quicker one (and the web app's default). Results on a held-out set of 66 JPEGs
+(317.5 MB), drawn at random and frozen before Komla strong was developed, and run once after
+the code was frozen:
 
-| | Komla fast (`--fast`) | Komla strong (`--strong`) |
+| | Komla fast (`--fast`) | Komla strong (default, `--strong`) |
 |---|---|---|
 | Smaller than the JPEGs | 21.44% | 24.73% |
 | Compress / decompress, one thread | 13.37 / 17.18 MB/s | 8.04 / 8.82 MB/s |
@@ -14,10 +16,10 @@ frozen before development and run once after the code was frozen:
 
 On the same files paq8px saves 23.00%, Lepton (Rust port) 21.05%, packJPG 20.92%, brunsli
 20.29% and JPEG XL 18.26%. paq8px stays ahead on baseline JPEGs (27.79% against 25.40% for
-Komla strong) but has no model for progressive ones. Without a flag, `komla compress photo.jpg`
-uses a third mode, Komla maximum: an older model about twenty times slower than Komla strong,
-measured only on an earlier test set (24.11% there, against 23.11% for Komla strong and 20.20%
-for Komla fast). PNG and BMP have a single model. Full results:
+Komla strong) but has no model for progressive ones. A third mode, Komla maximum
+(`--maximum`), is an older model about twenty times slower than Komla strong, measured only on
+an earlier test set (24.11% there, against 23.11% for Komla strong and 20.20% for Komla fast).
+PNG and BMP have a single model. Full results:
 https://github.com/paatai/Compress/blob/main/bench/results/JPEG_SPEED_REPORT.md
 
 **Run it.** Download the archive for your system below, unpack it and run `komla` from the
@@ -26,8 +28,9 @@ unpacked folder:
 ```
 tar -xzf komla-VERSION-<target>.tar.gz        # Windows: unzip komla-VERSION-x86_64-pc-windows-msvc.zip
 cd komla-VERSION-<target>
-./komla compress --fast photo.jpg              # or --strong; writes photo.jpg.komla
-./komla decompress photo.jpg.komla             # restores photo.jpg byte for byte
+./komla compress photo.jpg                     # Komla strong (the default); writes photo.jpg.komla
+./komla compress --fast photo.jpg              # Komla fast: quicker, a little larger
+./komla decompress photo.jpg.komla             # restores photo.jpg byte for byte (any mode)
 ./komla compress image.png                     # PNG and BMP
 ./komla decompress image.png.komla
 ```
@@ -41,9 +44,10 @@ cd komla-VERSION-<target>
   https://paatai.github.io/Compress/
 
 **Checked.** Every binary was built and tested on its own platform (the Intel macOS binary
-under Rosetta 2). Every test JPEG was round-tripped in the fast, strong and maximum modes,
-restored with one thread and with four, plus a PNG. The binaries were then downloaded again
-from this release, checked against the checksums below, and tested the same way.
+under Rosetta 2). Every test JPEG was round-tripped without a flag (checked to give Komla
+strong) and with `--strong`, `--fast` and `--maximum`, restored with one thread and with four,
+plus a PNG. The binaries were then downloaded again from this release, checked against the
+checksums below, and tested the same way.
 
 **SHA-256 checksums** (also in `SHA256SUMS.txt`):
 

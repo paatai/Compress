@@ -8,10 +8,10 @@ const USAGE: &str = "\
 Komla - lossless image compression by context mixing
 
 USAGE:
-  komla compress   [--fast | --strong] <input.png|input.bmp|input.jpg> [-o output.komla]
+  komla compress   [--strong | --fast | --maximum] <input.png|input.bmp|input.jpg> [-o output.komla]
   komla decompress <input.komla> [-o output.png|output.bmp|output.jpg]
   komla info       <input.komla>
-  komla bench      [-j threads] [--no-verify] [--fast | --strong] <images...>
+  komla bench      [-j threads] [--no-verify] [--strong | --fast | --maximum] <images...>
   komla pixhash    <images...>   (SHA-256 of pixels normalised to RGBA)
 
 compress writes <input>.komla by default; decompress restores the original
@@ -21,13 +21,14 @@ the embedded CRC-32 of the pixels and fails loudly on any mismatch.
 JPEG files are recompressed losslessly: decompress gives back the original file
 byte for byte (checked with a CRC-32 of the whole file). JPEGs that cannot be
 reproduced exactly from their coefficients are stored as they are. JPEG modes:
-  --fast    Komla fast, the web app's default model; uses all cores
-  --strong  Komla strong, the web app's other model: smaller files in up to
-            about twice the time of Komla fast; uses all cores
-  (none)    Komla maximum: an older model, about twenty times slower than
-            Komla strong, with slightly smaller files
+  --strong   Komla strong, the default: the stronger of the web app's two
+             models, in about twice the time of Komla fast; uses all cores
+  --fast     Komla fast, the web app's default model: quicker, a little
+             larger; uses all cores
+  --maximum  Komla maximum: an older, third model, about twenty times
+             slower than Komla strong, with slightly smaller files
 KOMLA_THREADS=n limits the threads. decompress reads the mode from the file.
-PNG and BMP have a single model; --fast and --strong do not apply to them.";
+PNG and BMP have a single model; the JPEG modes do not apply to them.";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -103,8 +104,8 @@ fn read(p: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
-/// The JPEG mode of `compress` and `bench`: Komla maximum (the default), --fast (Komla fast) or
-/// --strong (Komla strong).
+/// The JPEG mode of `compress` and `bench`: Komla strong (the default, --strong), Komla fast
+/// (--fast) or Komla maximum (--maximum).
 #[derive(Clone, Copy, PartialEq)]
 enum JpegLevel {
     Max,
@@ -113,12 +114,14 @@ enum JpegLevel {
 }
 
 impl JpegLevel {
+    const FLAGS: [&'static str; 3] = ["--strong", "--fast", "--maximum"];
     fn from_args(args: &[String]) -> Result<JpegLevel, String> {
-        match (args.iter().any(|a| a == "--fast"), args.iter().any(|a| a == "--strong")) {
-            (true, true) => Err("--fast and --strong exclude each other".into()),
-            (true, false) => Ok(JpegLevel::Fast),
-            (false, true) => Ok(JpegLevel::Strong),
-            (false, false) => Ok(JpegLevel::Max),
+        let given: Vec<&str> = Self::FLAGS.into_iter().filter(|f| args.iter().any(|a| a == f)).collect();
+        match given[..] {
+            [] | ["--strong"] => Ok(JpegLevel::Strong),
+            ["--fast"] => Ok(JpegLevel::Fast),
+            ["--maximum"] => Ok(JpegLevel::Max),
+            _ => Err(format!("{} exclude each other", given.join(" and "))),
         }
     }
     fn compress(self, bytes: &[u8], threads: usize) -> (Vec<u8>, jpeg::JpegInfo) {
@@ -203,7 +206,7 @@ fn decompress_jpeg(input: &Path, output: Option<PathBuf>) -> Result<(), String> 
 
 fn cmd_compress(args: &[String]) -> Result<(), String> {
     let level = JpegLevel::from_args(args)?;
-    let args: Vec<String> = args.iter().filter(|a| *a != "--fast" && *a != "--strong").cloned().collect();
+    let args: Vec<String> = args.iter().filter(|a| !JpegLevel::FLAGS.contains(&a.as_str())).cloned().collect();
     let (input, output) = split_out(&args)?;
     let bytes = read(&input)?;
     if jpeg::is_jpeg(&bytes) {
@@ -496,7 +499,7 @@ fn cmd_bench(args: &[String]) -> Result<(), String> {
                 i += 1;
             }
             "--no-verify" => verify = false,
-            "--fast" | "--strong" => {}
+            "--fast" | "--strong" | "--maximum" => {}
             f => files.push(PathBuf::from(f)),
         }
         i += 1;

@@ -32,7 +32,7 @@ def t(name):
 # name: (encode command, output file name, decode command) run in a scratch directory that holds
 # the input as in.jpg; {out} is the compressed file, the decoder must write dec.jpg.
 CODECS = {
-    "komla": ([KOMLA, "compress", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
+    "komla": ([KOMLA, "compress", "--maximum", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
     "komla-strong": ([KOMLA, "compress", "--strong", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
     "komla-fast": ([KOMLA, "compress", "--fast", "in.jpg", "-o", "{out}"], "out.komla", [KOMLA, "decompress", "{out}", "-o", "dec.jpg"]),
     # single-threaded Lepton fails its own round-trip check on some progressive files; those are
