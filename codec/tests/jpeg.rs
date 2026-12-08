@@ -244,7 +244,9 @@ fn extreme_dc_predictions_restore_byte_for_byte() {
     // Legal JPEGs whose coefficients make the DC extrapolation leave the rounded range (the sign
     // context) or need a residual of 16 bits (the escape): recompressed or stored, but always
     // restored exactly, in every mode.
-    for name in ["damaged_dc_sign.jpg", "damaged_dc_escape.jpg"] {
+    // (in a subfolder: the release round-trip script expects every file in tests/data to be
+    // recompressed)
+    for name in ["damaged/dc_sign.jpg", "damaged/dc_escape.jpg"] {
         let data = fixture(name);
         for (compress, _) in LEVELS {
             let (packed, _) = compress(&data, 1);
