@@ -173,6 +173,9 @@ pub fn encode_stripe(blob: &[u8], k: usize, coefs: &[i16], progress: &mut dyn Fn
     let mut planes = split_planes(&l.frame, &rows, &mut buf)?;
     let mut e = Encoder::new();
     m.code(&mut e, &mut planes, progress);
+    if !m.ok() {
+        return Err("coefficients out of the range Komla can code".into());
+    }
     Ok(e.finish())
 }
 
@@ -623,8 +626,9 @@ impl StripeGeom {
             })
             .collect()
     }
-    /// Codes a stripe with the model of `mode`; returns (rANS bytes, raw bits).
-    fn encode(&self, mode: u8, rows: (usize, usize), planes: &mut [&mut [i16]]) -> (Vec<u8>, Vec<u8>) {
+    /// Codes a stripe with the model of `mode`; returns (rANS bytes, raw bits), or `None` if
+    /// the coefficients cannot be represented (the file is then stored).
+    fn encode(&self, mode: u8, rows: (usize, usize), planes: &mut [&mut [i16]]) -> Option<(Vec<u8>, Vec<u8>)> {
         let ext = self.extents(rows.0);
         let held: Vec<usize> = self.v.iter().map(|&v| v * (rows.1 - rows.0)).collect();
         let g = fast::Geometry { rows: &held, width: &self.width, v: &self.v, ext: &ext, q: &self.q, mcu_rows: rows.1 - rows.0 };
@@ -992,12 +996,12 @@ fn analyze_fast(data: &[u8], threads: usize, depth: u32, mode: u8) -> Result<(Ve
             decode(k - 1).map(Some)
         };
         let side = verify_scans(&l, data, &rows, &mut next, &mut |mut st| {
-            streams[st.k] = Some(encode(&mut st));
+            streams[st.k] = encode(&mut st);
             Ok(())
         })?;
         (side, extras())
     };
-    let streams: Vec<(Vec<u8>, Vec<u8>)> = streams.into_iter().collect::<Option<_>>().ok_or("worker thread failed")?;
+    let streams: Vec<(Vec<u8>, Vec<u8>)> = streams.into_iter().collect::<Option<_>>().ok_or("coefficients out of the range Komla can code")?;
     let mut h = Vec::with_capacity(4096 + blob.len() + tc.len() + side.len() + streams.iter().map(|s| s.0.len() + s.1.len()).sum::<usize>());
     h.extend_from_slice(crate::MAGIC);
     h.push(KIND);
@@ -1047,7 +1051,7 @@ fn stream_mt(
     rows: &[(usize, usize)],
     threads: usize,
     decode: &mut (dyn FnMut(usize) -> Result<Stripe, String> + Send),
-    encode: &(dyn Fn(&mut Stripe) -> (Vec<u8>, Vec<u8>) + Sync),
+    encode: &(dyn Fn(&mut Stripe) -> Option<(Vec<u8>, Vec<u8>)> + Sync),
     extras: &(dyn Fn() -> Extras + Sync),
     streams: &mut [Option<(Vec<u8>, Vec<u8>)>],
 ) -> Result<(Vec<u8>, Extras), String> {
@@ -1080,7 +1084,7 @@ fn stream_mt(
                     let Ok(mut st) = st else { break };
                     if !stop.load(Ordering::Relaxed) {
                         let r = encode(&mut st);
-                        *out[st.k].lock().unwrap() = Some(r);
+                        *out[st.k].lock().unwrap() = r;
                     }
                     drop(st);
                     *live.0.lock().unwrap() -= 1;
@@ -1134,7 +1138,7 @@ fn stream_mt(
             decode(k - 1).map(Some)
         };
         let side = verify_scans(l, data, rows, &mut next, &mut |mut st| {
-            streams[st.k] = Some(encode(&mut st));
+            streams[st.k] = encode(&mut st);
             Ok(())
         })?;
         Ok((side, extras()))

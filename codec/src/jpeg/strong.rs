@@ -997,6 +997,8 @@ pub struct Enc<L: Lanes = Base, const S: bool = false> {
     raw: Vec<u8>,
     racc: u64,
     rbits: u32,
+    /// set when a value outside what the format can represent was coded (the output is unusable)
+    bad: bool,
 }
 
 impl<L: Lanes, const S: bool> Default for Enc<L, S> {
@@ -1021,7 +1023,7 @@ fn reciprocals() -> &'static [u64; PROB_ONE as usize] {
 
 impl<L: Lanes, const S: bool> Enc<L, S> {
     pub fn new() -> Self {
-        Enc { lanes: std::marker::PhantomData, ops: Vec::with_capacity(CHUNK + 4096), blocks: 0, out: Vec::new(), raw: Vec::new(), racc: 0, rbits: 0 }
+        Enc { lanes: std::marker::PhantomData, ops: Vec::with_capacity(CHUNK + 4096), blocks: 0, out: Vec::new(), raw: Vec::new(), racc: 0, rbits: 0, bad: false }
     }
     /// Codes the buffered symbols in reverse as one chunk: its number of blocks and two final
     /// states, then the renormalization words in the order the decoder reads them.
@@ -1072,6 +1074,10 @@ impl<L: Lanes, const S: bool> Enc<L, S> {
     fn push(&mut self, op: u32) {
         self.ops.push(op);
     }
+    /// Whether every coded value was representable (see `bad`).
+    pub fn ok(&self) -> bool {
+        !self.bad
+    }
     /// Returns (rANS-coded bytes, raw bits).
     pub fn finish(mut self) -> (Vec<u8>, Vec<u8>) {
         if !self.ops.is_empty() || self.out.is_empty() {
@@ -1095,7 +1101,11 @@ impl<L: Lanes, const S: bool> Io for Enc<L, S> {
     const STATS: bool = S;
     #[inline(always)]
     fn sym(&mut self, c: &mut Cdf, cnt: &mut u8, n: usize, s: usize) -> usize {
-        debug_assert!(s < n);
+        // (a symbol out of range, such as the exponent of a DC residual of 16 or more bits from
+        // damaged coefficients, cannot be decoded: the stripe is marked and coded with the last
+        // symbol instead, and the caller stores the file as it is)
+        self.bad |= s >= n;
+        let s = s.min(n - 1);
         self.code(c, s);
         c.update::<L>(cnt, s, n);
         s
@@ -1115,7 +1125,8 @@ impl<L: Lanes, const S: bool> Io for Enc<L, S> {
     }
     #[inline(always)]
     fn raw(&mut self, v: u32, n: u32) -> u32 {
-        debug_assert!((1..=24).contains(&n) && v >> n == 0);
+        self.bad |= !(1..=24).contains(&n) || v >> n != 0;
+        let n = n.clamp(1, 24);
         self.racc = (self.racc << n) | v as u64;
         self.rbits += n;
         if self.rbits >= 32 {
@@ -2715,7 +2726,10 @@ impl Model {
             };
             let pb = comb(xy, kw as i32).unwrap_or(0);
             let em = ec * 9 + rel(l) * 3 + rel(a);
-            let p16 = mix(pb, best(&self.edm[em]) as i32);
+            // (clamped to what the rounded prediction below can represent, so that the
+            // rounding `f` stays within half a step: wild extrapolations from damaged coefficients
+            // must not push the sign context out of its table)
+            let p16 = mix(pb, best(&self.edm[em]) as i32).clamp(-(32767 << 4), 32767 << 4);
             let ub = match xy {
                 (Some(x), Some(y)) => 1 + bitlen(((x - y + 8) >> 4).unsigned_abs()).min(8) as usize,
                 (Some(_), None) | (None, Some(_)) => 10,
@@ -2968,10 +2982,13 @@ pub fn code_stripe<I: Io>(io: &mut I, planes: &mut [&mut [i16]], rows: &[usize],
 }
 
 #[inline(always)]
-fn encode_with<L: Lanes>(planes: &mut [&mut [i16]], g: &Geometry) -> (Vec<u8>, Vec<u8>) {
+fn encode_with<L: Lanes>(planes: &mut [&mut [i16]], g: &Geometry) -> Option<(Vec<u8>, Vec<u8>)> {
     let mut e = Enc::<L>::new();
     let _ = code_stripe(&mut e, planes, g.rows, g.width, g.v, g.ext, g.q, g.mcu_rows, |_, _| Ok(()));
-    e.finish()
+    if !e.ok() {
+        return None;
+    }
+    Some(e.finish())
 }
 
 #[inline(always)]
@@ -2986,7 +3003,7 @@ fn decode_with<L: Lanes>(rans: &[u8], raw: &[u8], planes: &mut [&mut [i16]], g: 
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,bmi1,bmi2,lzcnt,popcnt")]
-unsafe fn encode_avx2(planes: &mut [&mut [i16]], g: &Geometry) -> (Vec<u8>, Vec<u8>) {
+unsafe fn encode_avx2(planes: &mut [&mut [i16]], g: &Geometry) -> Option<(Vec<u8>, Vec<u8>)> {
     encode_with::<Avx2>(planes, g)
 }
 
@@ -3001,8 +3018,9 @@ fn has_avx2() -> bool {
     std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("bmi1") && std::is_x86_feature_detected!("bmi2") && std::is_x86_feature_detected!("lzcnt") && std::is_x86_feature_detected!("popcnt")
 }
 
-/// Codes the coefficients of one stripe; returns (rANS bytes, raw bits).
-pub fn encode_stripe(planes: &mut [&mut [i16]], g: &Geometry) -> (Vec<u8>, Vec<u8>) {
+/// Codes the coefficients of one stripe; returns (rANS bytes, raw bits), or `None` if they
+/// hold values the format cannot represent.
+pub fn encode_stripe(planes: &mut [&mut [i16]], g: &Geometry) -> Option<(Vec<u8>, Vec<u8>)> {
     #[cfg(target_arch = "x86_64")]
     if has_avx2() {
         // SAFETY: the CPU has every feature the function is compiled for.

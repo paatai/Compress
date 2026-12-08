@@ -276,6 +276,9 @@ pub struct Model {
     /// cost accounting (KOMLA_STATS): bits per decision class, current class base
     stats: Option<Box<[f64; 32]>>,
     part: usize,
+    /// a value of 2^15 or more (beyond the 14 exponent steps of `value`) was coded: the output
+    /// cannot be decoded
+    overflow: bool,
 }
 
 const ZERO_BLOCK: [i16; 64] = [0; 64];
@@ -376,7 +379,13 @@ impl Model {
             planes,
             stats: if std::env::var_os("KOMLA_STATS").is_some() { Some(Box::new([0.0; 32])) } else { None },
             part: 1,
+            overflow: false,
         }
+    }
+
+    /// Whether every value coded so far was representable (see `overflow`).
+    pub fn ok(&self) -> bool {
+        !self.overflow
     }
 
     fn report(&self) {
@@ -517,6 +526,8 @@ impl Model {
             }
         }
         let e_true = if a == 0 { 0 } else { 31 - a.leading_zeros() };
+        // (a DC residual from damaged coefficients can exceed the exponent cap below)
+        self.overflow |= e_true > 14;
         let mut e = 0u32;
         while e < 14 {
             let slot = S_EXP + (e as usize).min(7);

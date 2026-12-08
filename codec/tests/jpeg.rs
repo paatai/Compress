@@ -238,3 +238,19 @@ fn fast_synthetic_and_multi_stripe() {
     assert!(jpeg::fast_stripes(&l.frame, jpeg::MODE_STRONG).len() > 4);
     roundtrip_fast(&big, jpeg::MODE_FAST);
 }
+
+#[test]
+fn extreme_dc_predictions_restore_byte_for_byte() {
+    // Legal JPEGs whose coefficients make the DC extrapolation leave the rounded range (the sign
+    // context) or need a residual of 16 bits (the escape): recompressed or stored, but always
+    // restored exactly, in every mode.
+    for name in ["damaged_dc_sign.jpg", "damaged_dc_escape.jpg"] {
+        let data = fixture(name);
+        for (compress, _) in LEVELS {
+            let (packed, _) = compress(&data, 1);
+            assert!(jpeg::decompress_with(&packed, 1).expect("decompress") == data, "{name}");
+        }
+        let (packed, _) = jpeg::compress(&data, &mut |_| {});
+        assert!(jpeg::decompress(&packed, &mut |_| {}).expect("decompress") == data, "{name}");
+    }
+}
