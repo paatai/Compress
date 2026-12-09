@@ -169,7 +169,7 @@ export default function App() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>Komla 1.0.0 · lossless image compression and JPEG recompression</span>
+          <span>Komla 1.0.1 · lossless image compression and JPEG recompression</span>
           <span>Runs locally in WebAssembly. Nothing is uploaded or stored.</span>
         </div>
       </footer>

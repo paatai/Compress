@@ -152,7 +152,16 @@ fn jpeg_mode(info: &jpeg::JpegInfo) -> String {
 
 fn compress_jpeg(input: &Path, output: Option<PathBuf>, bytes: &[u8], level: JpegLevel) -> Result<(), String> {
     let t0 = Instant::now();
-    let (out, info) = level.compress(bytes, jpeg::threads());
+    let (mut out, mut info) = level.compress(bytes, jpeg::threads());
+    // The .komla often replaces the original: decode it again before writing it, and store the
+    // JPEG as it is if it does not restore byte for byte (a codec bug then costs some
+    // compression, not the file).
+    if jpeg::decompress_with(&out, jpeg::threads()).ok().as_deref() != Some(bytes) {
+        (out, info) = jpeg::compress_stored(bytes, "the recompressed file did not verify");
+        if jpeg::decompress_with(&out, 1).ok().as_deref() != Some(bytes) {
+            return Err(format!("{}: internal error, the stored form did not verify; nothing written", input.display()));
+        }
+    }
     let dt = t0.elapsed().as_secs_f64();
     let output = output.unwrap_or_else(|| {
         let mut s = input.as_os_str().to_owned();

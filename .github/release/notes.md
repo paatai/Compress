@@ -1,3 +1,13 @@
+**What's new in VERSION** (see [CHANGELOG.md](https://github.com/paatai/Compress/blob/main/CHANGELOG.md)):
+
+- Strong JPEG mode fix: out-of-bounds index when the DC prediction is clamped (fixes #4).
+- Fix for the escape overflow with magnitudes of 2^15 or more, which made an undecodable `.komla` (fixes #5).
+- `compress` now checks its own output by decoding it, and stores the input as it is if the result does not match.
+- Regression tests added for both.
+- Output on files that 1.0.0 handled correctly is unchanged, and valid 1.0.0 `.komla` files still decode.
+
+Thanks to Franco Corbelli for the report.
+
 Komla is a lossless image compressor and a lossless JPEG recompressor. A `.komla` file restores
 the exact pixels of a PNG or BMP, or the exact original JPEG file, byte for byte; every
 `.komla` file carries a checksum that is verified on restore.

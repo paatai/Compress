@@ -104,14 +104,14 @@ dependencies = [
 
 [[package]]
 name = "komla"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "png",
 ]
 
 [[package]]
 name = "komla-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "komla",
  "sha2",
@@ -119,7 +119,7 @@ dependencies = [
 
 [[package]]
 name = "komla-wasm"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "komla",
 ]

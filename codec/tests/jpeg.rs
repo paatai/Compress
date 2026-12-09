@@ -246,7 +246,7 @@ fn extreme_dc_predictions_restore_byte_for_byte() {
     // restored exactly, in every mode.
     // (in a subfolder: the release round-trip script expects every file in tests/data to be
     // recompressed)
-    for name in ["damaged/dc_sign.jpg", "damaged/dc_escape.jpg"] {
+    for name in ["damaged/dc_sign.jpg", "damaged/dc_escape.jpg", "damaged/issue4_dc_prediction.jpg", "damaged/issue5_escape.jpg"] {
         let data = fixture(name);
         for (compress, _) in LEVELS {
             let (packed, _) = compress(&data, 1);

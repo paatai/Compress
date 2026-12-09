@@ -742,6 +742,12 @@ fn stored_fast(data: &[u8], note: String) -> (Vec<u8>, JpegInfo) {
     (h, JpegInfo { mode, note, ..Default::default() })
 }
 
+/// Stores a JPEG file as it is (losslessly packed, not recompressed), with `note` as the reason;
+/// a fallback for callers that verify the recompressed output and find it wrong.
+pub fn compress_stored(data: &[u8], note: &str) -> (Vec<u8>, JpegInfo) {
+    stored_fast(data, note.to_string())
+}
+
 /// Compresses a JPEG file in the fast mode with up to `threads` threads. Never fails: input
 /// that cannot be recompressed exactly is stored.
 pub fn compress_fast(data: &[u8], threads: usize) -> (Vec<u8>, JpegInfo) {
